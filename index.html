@@ -253,7 +253,7 @@
               <button type="button" class="primary-btn secondary-primary" id="openGeminiExportBtn">导出 Gemini 提示词</button>
             </div>
             <div class="hub-secondary-row">
-              <button type="button" class="secondary-action" id="importGeminiBtn">回填 Gemini 结果</button>
+              <button type="button" class="secondary-action" id="importGeminiBtn">一键回填 Gemini</button>
               <button type="button" class="secondary-action" id="exportCardBtn">导出长图</button>
             </div>
           </div>
@@ -337,10 +337,11 @@
         <button type="button" class="dialog-close" data-close-dialog="geminiImportDialog" aria-label="关闭弹窗">关闭</button>
       </div>
       <div class="dialog-body">
-        <p class="muted-copy">粘贴 Gemini 的完整回复，自动提取末尾 JSON 或按纯文字融合。</p>
-        <textarea id="geminiPasteInput" class="dialog-textarea" rows="10" placeholder="粘贴 Gemini 返回的完整内容……"></textarea>
+        <p class="muted-copy">复制 Gemini 的 JSON 或完整回复，点「粘贴」即可填入。</p>
+        <textarea id="geminiPasteInput" class="dialog-textarea" rows="9" placeholder="粘贴 Gemini 返回的 JSON 或完整内容……"></textarea>
       </div>
       <div class="dialog-footer">
+        <button type="button" class="secondary-action" id="pasteClipboardBtn">粘贴</button>
         <button type="button" class="primary-btn" id="confirmImportBtn">融合并更新星盘</button>
       </div>
     </div>

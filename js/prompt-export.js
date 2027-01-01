@@ -140,6 +140,26 @@ export function parseAiResponse(rawText) {
   };
 }
 
+/**
+ * 判断 parseAiResponse 的结果是否为包含有效解相字段的结构化 JSON
+ */
+export function isValidAiPayload(parsed) {
+  if (!parsed || typeof parsed !== 'object' || !parsed.structured) {
+    return false;
+  }
+  return Boolean(
+    parsed.archetype ||
+      parsed.verdict ||
+      parsed.spiritObservation ||
+      parsed.outerMask ||
+      parsed.innerSelf ||
+      parsed.blindSpot ||
+      (Array.isArray(parsed.highlights) && parsed.highlights.length > 0) ||
+      (Array.isArray(parsed.plainTraits) && parsed.plainTraits.length > 0) ||
+      (Array.isArray(parsed.oracleVerse) && parsed.oracleVerse.length > 0)
+  );
+}
+
 function safeParseJsonObject(str) {
   try {
     const val = JSON.parse(str);

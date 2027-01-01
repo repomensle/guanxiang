@@ -23,6 +23,7 @@ import {
   buildAnalysisPrompt,
   buildDualPanelCanvas,
   canvasToBlob,
+  isValidAiPayload,
   parseAiResponse
 } from './prompt-export.js';
 import {
@@ -223,6 +224,7 @@ function cacheElements() {
     'promptPreviewText',
     'geminiImportDialog',
     'geminiPasteInput',
+    'pasteClipboardBtn',
     'confirmImportBtn',
     'settingsDialog',
     'settingsForm',
@@ -1027,9 +1029,10 @@ function bindEvents() {
     openDialog(els.settingsDialog);
   });
 
-  // 关闭弹窗通用处理
+  // 关闭弹窗通用处理（主动收起键盘）
   document.querySelectorAll('[data-close-dialog]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      document.activeElement?.blur?.();
       document.getElementById(btn.dataset.closeDialog)?.close();
     });
   });
@@ -1037,9 +1040,15 @@ function bindEvents() {
   // 点击 dialog 背景遮罩关闭 + 同步页面滚动锁 + 手机下拉关闭
   document.querySelectorAll('.sheet-dialog').forEach((dialog) => {
     dialog.addEventListener('click', (e) => {
-      if (e.target === dialog) dialog.close();
+      if (e.target === dialog) {
+        document.activeElement?.blur?.();
+        dialog.close();
+      }
     });
-    dialog.addEventListener('close', syncDialogScrollLock);
+    dialog.addEventListener('close', () => {
+      document.activeElement?.blur?.();
+      syncDialogScrollLock();
+    });
     bindSheetDragDismiss(dialog);
   });
 
@@ -1171,20 +1180,93 @@ function bindEvents() {
     }
   });
 
-  els.importGeminiBtn.addEventListener('click', () => {
+  const applyGeminiParsed = (parsed, toastMsg) => {
+    state.aiInsight = {
+      provider: 'Gemini',
+      model: '订阅版',
+      ...parsed
+    };
+    document.activeElement?.blur?.();
+    if (els.geminiImportDialog.open) {
+      els.geminiImportDialog.close();
+    }
+    renderReportContent();
+    showToast(toastMsg);
+    requestAnimationFrame(() => {
+      els.aiResultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
+  // 一键剪贴板极速回填（识别到观相 JSON 直接跳过弹窗与键盘）
+  els.importGeminiBtn.addEventListener('click', async () => {
+    if (navigator.clipboard?.readText) {
+      try {
+        const clipText = (await navigator.clipboard.readText()).trim();
+        if (clipText) {
+          const parsed = parseAiResponse(clipText);
+          if (isValidAiPayload(parsed)) {
+            applyGeminiParsed(parsed, '已自动读取剪贴板 JSON 并更新星盘');
+            return;
+          }
+          // 剪贴板有较长纯文字时预填到弹窗方便用户确认
+          if (clipText.length >= 24) {
+            els.geminiPasteInput.value = clipText;
+          }
+        }
+      } catch {
+        // 权限拒绝或浏览器不支持时静默回退到弹窗
+      }
+    }
     openDialog(els.geminiImportDialog);
   });
+
+  // 弹窗内一键粘贴按钮
+  els.pasteClipboardBtn.addEventListener('click', async () => {
+    if (!navigator.clipboard?.readText) {
+      els.geminiPasteInput.focus();
+      showToast('当前浏览器不支持自动读取，请长按输入框粘贴');
+      return;
+    }
+    try {
+      const clipText = (await navigator.clipboard.readText()).trim();
+      if (!clipText) {
+        showToast('剪贴板为空，请先复制 Gemini 的回复');
+        return;
+      }
+      els.geminiPasteInput.value = clipText;
+      const parsed = parseAiResponse(clipText);
+      if (isValidAiPayload(parsed)) {
+        showToast('已粘贴合法 JSON，点击「融合并更新星盘」即可');
+      } else {
+        showToast('已粘贴内容，点击「融合并更新星盘」即可');
+      }
+    } catch {
+      els.geminiPasteInput.focus();
+      showToast('请允许剪贴板读取，或长按输入框粘贴');
+    }
+  });
+
+  els.geminiPasteInput.addEventListener('paste', () => {
+    setTimeout(() => {
+      const val = els.geminiPasteInput.value.trim();
+      if (!val) return;
+      try {
+        if (isValidAiPayload(parseAiResponse(val))) {
+          showToast('已识别到观相 JSON');
+        }
+      } catch {
+        // 忽略粘贴瞬间的空文本异常
+      }
+    }, 30);
+  });
+
   els.confirmImportBtn.addEventListener('click', () => {
     try {
       const parsed = parseAiResponse(els.geminiPasteInput.value);
-      state.aiInsight = {
-        provider: 'Gemini',
-        model: '订阅版',
-        ...parsed
-      };
-      els.geminiImportDialog.close();
-      renderReportContent();
-      showToast(parsed.structured ? '已融合 Gemini 深度观神结果' : '已按纯文字模式融入 Gemini 解读');
+      applyGeminiParsed(
+        parsed,
+        parsed.structured ? '已融合 Gemini 深度观神结果' : '已按纯文字模式融入 Gemini 解读'
+      );
     } catch (err) {
       showToast(err.message);
     }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { computeFaceMetrics, estimateDefaultCalibration, rotatePoint } from '../js/metrics.js';
 import { DAILY_ORACLES, getDailyOracle, summarizeMeasurements } from '../js/physiognomy.js';
-import { buildAnalysisPrompt, parseAiResponse } from '../js/prompt-export.js';
+import { buildAnalysisPrompt, isValidAiPayload, parseAiResponse } from '../js/prompt-export.js';
 import { buildLandmarksFromManualAnchors, createDefaultManualAnchors } from '../js/vision.js';
 
 function createRotatedLandmarks(landmarks, deg) {
@@ -93,15 +93,22 @@ test('parseAiResponse 正确解析代码块 JSON、裸 JSON 与纯文本降级',
   assert.equal(r1.plainTraits.length, 3);
   assert.equal(r1.oracleVerse.length, 4);
 
+  assert.equal(isValidAiPayload(r1), true);
+
   const bare = `{"archetype":"静水洞察者","verdict":"克制敏锐"}`;
   const r2 = parseAiResponse(bare);
   assert.equal(r2.structured, true);
   assert.equal(r2.archetype, '静水洞察者');
+  assert.equal(isValidAiPayload(r2), true);
+
+  const unrelated = parseAiResponse('{"foo": 123}');
+  assert.equal(isValidAiPayload(unrelated), false);
 
   const plain = '这是一段没有输出 JSON 代码块的纯文字 Gemini 解读。';
   const r3 = parseAiResponse(plain);
   assert.equal(r3.structured, false);
   assert.equal(r3.spiritObservation, plain);
+  assert.equal(isValidAiPayload(r3), false);
 
   assert.throws(() => parseAiResponse('   '), /粘贴内容为空/);
 });
