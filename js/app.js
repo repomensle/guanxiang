@@ -27,10 +27,11 @@ import {
   parseAiResponse
 } from './prompt-export.js';
 import {
-  callQwenVision,
+  API_PRESETS,
+  callVisionApi,
   getEffectiveModel,
-  loadQwenSettings,
-  saveQwenSettings
+  loadApiSettings,
+  saveApiSettings
 } from './api-client.js';
 import { buildShareCardCanvas } from './card-export.js';
 
@@ -61,7 +62,7 @@ const state = {
   grabOffsetX: 0,
   grabOffsetY: 0,
   loadSessionId: 0,
-  qwenSettings: loadQwenSettings()
+  apiSettings: loadApiSettings()
 };
 
 const prefersReducedMotion = () =>
@@ -203,10 +204,10 @@ function cacheElements() {
     'aiInsightBody',
     'aiEvidenceList',
     'clearAiInsightBtn',
-    'qwenStatusHint',
+    'apiStatusHint',
     'openGeminiExportBtn',
     'importGeminiBtn',
-    'runQwenBtn',
+    'runApiBtn',
     'exportCardBtn',
     'measureSourceText',
     'dominantElementsText',
@@ -228,15 +229,12 @@ function cacheElements() {
     'confirmImportBtn',
     'settingsDialog',
     'settingsForm',
-    'qwenRegionSelect',
-    'customEndpointGroup',
-    'qwenEndpointInput',
-    'qwenModelSelect',
-    'customModelGroup',
-    'qwenCustomModelInput',
-    'qwenApiKeyInput',
+    'apiPresetSelect',
+    'apiBaseUrlInput',
+    'apiModelInput',
+    'apiKeyInput',
     'toggleKeyVisibilityBtn',
-    'clearQwenKeyBtn',
+    'clearApiKeyBtn',
     'cardPreviewDialog',
     'cardPreviewImg',
     'shareCardBtn',
@@ -303,30 +301,21 @@ function rerenderActiveCanvas() {
   }
 }
 
-function updateQwenStatusHint() {
-  if (state.qwenSettings.apiKey) {
-    const modelName = getEffectiveModel(state.qwenSettings);
-    els.qwenStatusHint.textContent = `已配置 · ${modelName}`;
+function updateApiStatusHint() {
+  if (state.apiSettings.apiKey) {
+    const modelName = getEffectiveModel(state.apiSettings);
+    els.apiStatusHint.textContent = `已配置 · ${modelName}`;
   } else {
-    els.qwenStatusHint.textContent = '未配置千问 Key';
+    els.apiStatusHint.textContent = '未配置 API Key';
   }
 }
 
 function populateSettingsForm() {
-  const s = state.qwenSettings;
-  els.qwenRegionSelect.value = s.region || 'cn';
-  els.customEndpointGroup.classList.toggle('hidden', s.region !== 'custom');
-  els.qwenEndpointInput.value = s.endpoint || '';
-
-  const knownModels = ['qwen-vl-plus', 'qwen-vl-max', 'qwen2.5-vl-72b-instruct', 'qwen2.5-vl-7b-instruct'];
-  if (knownModels.includes(s.model)) {
-    els.qwenModelSelect.value = s.model;
-  } else {
-    els.qwenModelSelect.value = 'custom';
-  }
-  els.customModelGroup.classList.toggle('hidden', els.qwenModelSelect.value !== 'custom');
-  els.qwenCustomModelInput.value = s.customModel || (knownModels.includes(s.model) ? '' : s.model);
-  els.qwenApiKeyInput.value = s.apiKey || '';
+  const s = state.apiSettings;
+  els.apiPresetSelect.value = API_PRESETS[s.preset] ? s.preset : 'custom';
+  els.apiBaseUrlInput.value = s.baseUrl || '';
+  els.apiModelInput.value = s.model || '';
+  els.apiKeyInput.value = s.apiKey || '';
 }
 
 function goHome() {
@@ -865,7 +854,7 @@ function renderReportContent() {
     els.aiEvidenceList.innerHTML = '';
   }
 
-  updateQwenStatusHint();
+  updateApiStatusHint();
   requestAnimationFrame(() => {
     updateSegmentedIndicator(els.layerTabs, true);
     if (ai) updateSegmentedIndicator(els.aiDetailTabs, true);
@@ -964,27 +953,27 @@ async function shareOrDownloadBlob(blob, filename, title) {
   showToast('已开始下载图片');
 }
 
-async function handleRunQwen() {
+async function handleRunApi() {
   if (!state.summary || !state.image) return;
-  if (!state.qwenSettings.apiKey) {
+  if (!state.apiSettings.apiKey) {
     populateSettingsForm();
     openDialog(els.settingsDialog);
-    showToast('请先填入千问 API Key 后保存');
+    showToast('请先填入 API Key 后保存');
     return;
   }
 
-  const btn = els.runQwenBtn;
+  const btn = els.runApiBtn;
   const originalText = btn.textContent;
   btn.disabled = true;
   btn.textContent = '正在观神深析…';
   try {
-    const insight = await callQwenVision(state.image, state.summary, state.qwenSettings);
+    const insight = await callVisionApi(state.image, state.summary, state.apiSettings);
     state.aiInsight = insight;
     renderReportContent();
-    showToast('千问视觉深度观神已完成');
+    showToast('深度观神分析已完成');
     els.aiResultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (err) {
-    showToast(err.message || '千问调用失败，可改用导出 Gemini 提示词', 4200);
+    showToast(err.message || '接口调用失败，可改用导出 Gemini 提示词', 4200);
   } finally {
     btn.disabled = false;
     btn.textContent = originalText;
@@ -1278,48 +1267,53 @@ function bindEvents() {
     showToast('已清除 AI 解读');
   });
 
-  els.runQwenBtn.addEventListener('click', handleRunQwen);
+  els.runApiBtn.addEventListener('click', handleRunApi);
   els.exportCardBtn.addEventListener('click', openShareCardDialog);
   els.shareCardBtn.addEventListener('click', () =>
     shareOrDownloadBlob(state.cardBlob, 'guanxiang-report-card.png', '观相 · 星盘人格长图')
   );
 
-  // 千问设置表单
-  els.qwenRegionSelect.addEventListener('change', () => {
-    els.customEndpointGroup.classList.toggle('hidden', els.qwenRegionSelect.value !== 'custom');
-  });
-  els.qwenModelSelect.addEventListener('change', () => {
-    els.customModelGroup.classList.toggle('hidden', els.qwenModelSelect.value !== 'custom');
+  // OpenAI 通用接口设置表单
+  els.apiPresetSelect.addEventListener('change', () => {
+    const preset = API_PRESETS[els.apiPresetSelect.value];
+    if (preset && els.apiPresetSelect.value !== 'custom') {
+      els.apiBaseUrlInput.value = preset.baseUrl;
+      els.apiModelInput.value = preset.defaultModel;
+    }
   });
   els.toggleKeyVisibilityBtn.addEventListener('click', () => {
-    const isPwd = els.qwenApiKeyInput.type === 'password';
-    els.qwenApiKeyInput.type = isPwd ? 'text' : 'password';
+    const isPwd = els.apiKeyInput.type === 'password';
+    els.apiKeyInput.type = isPwd ? 'text' : 'password';
     els.toggleKeyVisibilityBtn.textContent = isPwd ? '隐藏' : '显示';
   });
-  els.clearQwenKeyBtn.addEventListener('click', () => {
-    els.qwenApiKeyInput.value = '';
-    state.qwenSettings = saveQwenSettings({ ...state.qwenSettings, apiKey: '' });
-    updateQwenStatusHint();
+  els.clearApiKeyBtn.addEventListener('click', () => {
+    els.apiKeyInput.value = '';
+    state.apiSettings = saveApiSettings({ ...state.apiSettings, apiKey: '' });
+    updateApiStatusHint();
     showToast('已清除本地 API Key');
   });
   els.settingsForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const region = els.qwenRegionSelect.value;
-    const model = els.qwenModelSelect.value;
-    if (region === 'custom' && !els.qwenEndpointInput.value.trim()) {
-      showToast('请输入自定义代理接口地址');
+    const baseUrl = els.apiBaseUrlInput.value.trim();
+    const model = els.apiModelInput.value.trim();
+    if (!baseUrl) {
+      showToast('请输入 Base URL');
       return;
     }
-    state.qwenSettings = saveQwenSettings({
-      region,
-      endpoint: els.qwenEndpointInput.value,
+    if (!model) {
+      showToast('请输入模型名称');
+      return;
+    }
+    state.apiSettings = saveApiSettings({
+      preset: els.apiPresetSelect.value,
+      baseUrl,
       model,
-      customModel: els.qwenCustomModelInput.value,
-      apiKey: els.qwenApiKeyInput.value
+      apiKey: els.apiKeyInput.value
     });
-    updateQwenStatusHint();
+    updateApiStatusHint();
+    document.activeElement?.blur?.();
     els.settingsDialog.close();
-    showToast('千问视觉设置已保存到本机');
+    showToast('OpenAI 通用接口设置已保存到本机');
   });
 
   // 窗口变化时重绘高清 Canvas
@@ -1348,7 +1342,7 @@ function init() {
   }
   applyTheme(savedTheme);
   renderHomeOracle(false);
-  updateQwenStatusHint();
+  updateApiStatusHint();
   bindEvents();
   registerServiceWorker();
 }

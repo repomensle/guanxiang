@@ -10,7 +10,7 @@ export function buildAnalysisPrompt(summary, mode = 'gemini') {
   const wxText = m.wuxing.map((w) => `${w.label} ${w.pct}%`).join(' / ');
 
   const intro =
-    mode === 'qwen'
+    mode === 'qwen' || mode === 'api'
       ? '你是一位精通《麻衣神相》观察体系与现代性格心理学的面相分析顾问。请仔细观察用户上传的正脸高清原图，结合下方由前端算法测出的客观面部几何数据，完成一次“以形观神、先证后断”的深度性格与隐性人格解码。'
       : '你是一位精通《麻衣神相》观察体系与现代性格心理学的面相分析顾问。我已附上一张「双联观测图」：左侧为无遮挡高清原图（供你观察眼神聚散、气色、肌肉松弛度与细微纹路），右侧为前端算法标注的三停与星盘点位图。请结合画面肉眼可见的神态细节与下方客观几何数据，完成一次“以形观神、先证后断”的深度性格与隐性人格解码。';
 
@@ -57,7 +57,10 @@ export function buildAnalysisPrompt(summary, mode = 'gemini') {
  * 健壮解析 Gemini / 千问 返回文本：支持 ```json 代码块、裸 JSON 对象与纯 Markdown 降级
  */
 export function parseAiResponse(rawText) {
-  const text = String(rawText || '').trim();
+  // 剥离混合思考模型可能输出的 <think>...</think> 思考块
+  const text = String(rawText || '')
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .trim();
   if (!text) {
     throw new Error('粘贴内容为空，请先复制 AI 回复。');
   }

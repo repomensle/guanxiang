@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { computeFaceMetrics, estimateDefaultCalibration, rotatePoint } from '../js/metrics.js';
 import { DAILY_ORACLES, getDailyOracle, summarizeMeasurements } from '../js/physiognomy.js';
 import { buildAnalysisPrompt, isValidAiPayload, parseAiResponse } from '../js/prompt-export.js';
+import { resolveChatCompletionsUrl } from '../js/api-client.js';
 import { buildLandmarksFromManualAnchors, createDefaultManualAnchors } from '../js/vision.js';
 
 function createRotatedLandmarks(landmarks, deg) {
@@ -110,7 +111,29 @@ test('parseAiResponse 正确解析代码块 JSON、裸 JSON 与纯文本降级',
   assert.equal(r3.spiritObservation, plain);
   assert.equal(isValidAiPayload(r3), false);
 
+  const withThink = `<think>先观察眉眼和下颌比例……</think>\n\n\`\`\`json\n{"archetype":"沉静实干者","verdict":"稳重利落"}\n\`\`\``;
+  const r4 = parseAiResponse(withThink);
+  assert.equal(r4.structured, true);
+  assert.equal(r4.archetype, '沉静实干者');
+  assert.equal(isValidAiPayload(r4), true);
+
   assert.throws(() => parseAiResponse('   '), /粘贴内容为空/);
+});
+
+test('resolveChatCompletionsUrl 规范化 OpenAI 通用 Base URL', () => {
+  assert.equal(
+    resolveChatCompletionsUrl('https://dashscope.aliyuncs.com/compatible-mode/v1'),
+    'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'
+  );
+  assert.equal(
+    resolveChatCompletionsUrl('https://api.openai.com/v1/'),
+    'https://api.openai.com/v1/chat/completions'
+  );
+  assert.equal(
+    resolveChatCompletionsUrl('https://proxy.example/v1/chat/completions'),
+    'https://proxy.example/v1/chat/completions'
+  );
+  assert.ok(resolveChatCompletionsUrl('').endsWith('/chat/completions'));
 });
 
 test('五种典型真实比例脸型能够准确区分对应五行几何权重', () => {

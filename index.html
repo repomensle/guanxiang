@@ -55,7 +55,7 @@
           <span class="action-label" id="themeToggleLabel">亮色</span>
         </button>
 
-        <button type="button" class="icon-action" id="settingsOpenBtn" aria-label="千问视觉 API 设置" title="千问视觉 API 设置">
+        <button type="button" class="icon-action" id="settingsOpenBtn" aria-label="OpenAI 通用 API 设置" title="OpenAI 通用 API 设置">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
@@ -245,11 +245,11 @@
           <div class="report-block action-hub" aria-labelledby="actionHubHeading">
             <div class="block-subhead">
               <h2 id="actionHubHeading" class="section-heading">深度观神</h2>
-              <span class="tabular-meta" id="qwenStatusHint">未配置千问 Key</span>
+              <span class="tabular-meta" id="apiStatusHint">未配置 API Key</span>
             </div>
-            <p class="muted-copy">本地仅输出客观测绘数据；性格洞察与建设性建议由视觉模型结合原图神态生成。</p>
+            <p class="muted-copy">本地仅输出客观测绘数据；性格洞察与建设性建议由视觉/混合模型结合原图神态生成。</p>
             <div class="hub-primary-paths">
-              <button type="button" class="primary-btn" id="runQwenBtn">千问视觉一键深析</button>
+              <button type="button" class="primary-btn" id="runApiBtn">API 一键深析</button>
               <button type="button" class="primary-btn secondary-primary" id="openGeminiExportBtn">导出 Gemini 提示词</button>
             </div>
             <div class="hub-secondary-row">
@@ -347,58 +347,60 @@
     </div>
   </dialog>
 
-  <!-- 弹窗：千问视觉模型 API 设置 -->
+  <!-- 弹窗：OpenAI 通用 API 设置 -->
   <dialog class="sheet-dialog" id="settingsDialog" aria-labelledby="settingsTitle">
     <div class="dialog-inner">
       <div class="sheet-grabber-wrap" aria-hidden="true"><span class="sheet-grabber"></span></div>
       <div class="dialog-header">
-        <h2 id="settingsTitle" class="section-heading">千问视觉模型设置</h2>
+        <h2 id="settingsTitle" class="section-heading">OpenAI 通用接口设置</h2>
         <button type="button" class="dialog-close" data-close-dialog="settingsDialog" aria-label="关闭弹窗">关闭</button>
       </div>
       <form class="dialog-body settings-form" id="settingsForm" novalidate>
-        <p class="muted-copy">采用阿里云百炼 DashScope 兼容接口，密钥仅保存在当前设备浏览器本地，不经过第三方服务器。</p>
+        <p class="muted-copy">兼容最新千问混合模型（如 qwen3.5-plus）、OpenAI、OpenRouter、硅基流动及任意 OpenAI 兼容接口。密钥仅存本机浏览器。</p>
 
         <div class="field-group">
-          <label for="qwenRegionSelect">服务区域</label>
-          <select id="qwenRegionSelect" class="field-control">
-            <option value="cn">中国内地（dashscope.aliyuncs.com）</option>
-            <option value="intl">国际站（dashscope-intl.aliyuncs.com）</option>
-            <option value="custom">自定义代理地址</option>
+          <label for="apiPresetSelect">快捷预设</label>
+          <select id="apiPresetSelect" class="field-control">
+            <option value="dashscope-cn">阿里云百炼 · 中国内地（推荐）</option>
+            <option value="dashscope-intl">阿里云百炼 · 国际站</option>
+            <option value="openai">OpenAI 官方</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="siliconflow">硅基流动</option>
+            <option value="custom">自定义 OpenAI 兼容接口</option>
           </select>
         </div>
 
-        <div class="field-group hidden" id="customEndpointGroup">
-          <label for="qwenEndpointInput">完整接口地址</label>
-          <input type="url" id="qwenEndpointInput" class="field-control" placeholder="https://your-proxy.example/v1/chat/completions" autocomplete="off">
+        <div class="field-group">
+          <label for="apiBaseUrlInput">Base URL</label>
+          <input type="url" id="apiBaseUrlInput" class="field-control" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1" autocomplete="off">
+          <p class="muted-copy">填到 /v1 或完整 /chat/completions 均可，系统自动补全。</p>
         </div>
 
         <div class="field-group">
-          <label for="qwenModelSelect">视觉模型</label>
-          <select id="qwenModelSelect" class="field-control">
-            <option value="qwen-vl-plus">qwen-vl-plus（推荐，性价比高）</option>
-            <option value="qwen-vl-max">qwen-vl-max（细节洞察更强）</option>
-            <option value="qwen2.5-vl-72b-instruct">qwen2.5-vl-72b-instruct</option>
-            <option value="qwen2.5-vl-7b-instruct">qwen2.5-vl-7b-instruct（轻量快速）</option>
-            <option value="custom">自定义模型名称</option>
-          </select>
-        </div>
-
-        <div class="field-group hidden" id="customModelGroup">
-          <label for="qwenCustomModelInput">自定义模型名</label>
-          <input type="text" id="qwenCustomModelInput" class="field-control" placeholder="例如：qwen-vl-plus-latest" autocomplete="off">
+          <label for="apiModelInput">模型名称（需支持图像输入）</label>
+          <input type="text" id="apiModelInput" class="field-control" list="apiModelSuggestions" placeholder="例如：qwen3.5-plus" autocomplete="off">
+          <datalist id="apiModelSuggestions">
+            <option value="qwen3.5-plus"></option>
+            <option value="qwen3.5-flash"></option>
+            <option value="qwen-vl-max"></option>
+            <option value="qwen-vl-plus"></option>
+            <option value="gpt-4o"></option>
+            <option value="gpt-4.1"></option>
+            <option value="gemini-2.5-flash"></option>
+          </datalist>
         </div>
 
         <div class="field-group">
-          <label for="qwenApiKeyInput">API Key</label>
+          <label for="apiKeyInput">API Key</label>
           <div class="key-input-wrap">
-            <input type="password" id="qwenApiKeyInput" class="field-control" placeholder="sk-..." autocomplete="off">
+            <input type="password" id="apiKeyInput" class="field-control" placeholder="sk-..." autocomplete="off">
             <button type="button" class="text-link inline-toggle" id="toggleKeyVisibilityBtn">显示</button>
           </div>
         </div>
 
         <div class="dialog-action-row">
           <button type="submit" class="primary-btn">保存设置</button>
-          <button type="button" class="secondary-action" id="clearQwenKeyBtn">清除密钥</button>
+          <button type="button" class="secondary-action" id="clearApiKeyBtn">清除密钥</button>
         </div>
       </form>
     </div>
