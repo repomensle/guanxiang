@@ -3,22 +3,22 @@
 /**
  * 生成发给 Gemini 订阅版（或千问视觉）的结构化深度观神 Prompt
  */
-export function buildAnalysisPrompt(report, mode = 'gemini') {
-  const m = report.metrics;
+export function buildAnalysisPrompt(summary, mode = 'gemini') {
+  const m = summary.metrics;
   const r = m.ratios;
   const t = m.thirds;
   const wxText = m.wuxing.map((w) => `${w.label} ${w.pct}%`).join(' / ');
 
   const intro =
     mode === 'qwen'
-      ? '你是一位精通《麻衣神相》观察体系与现代性格心理学的面相分析顾问。请仔细观察用户上传的正脸高清原图，结合下方已经由前端算法精准测出的 20+ 项面部几何数据，完成一次“以形观神、先证后断”的深度性格与隐性人格解码。'
-      : '你是一位精通《麻衣神相》观察体系与现代性格心理学的面相分析顾问。我已附上一张「双联观测图」：左侧为无遮挡高清原图（供你观察眼神聚散、气色、肌肉松弛度与细微纹路），右侧为前端算法标注的三停与星盘点位图。请结合画面肉眼可见的神态细节与下方精确测绘数据，完成一次“以形观神、先证后断”的深度性格与隐性人格解码。';
+      ? '你是一位精通《麻衣神相》观察体系与现代性格心理学的面相分析顾问。请仔细观察用户上传的正脸高清原图，结合下方由前端算法测出的客观面部几何数据，完成一次“以形观神、先证后断”的深度性格与隐性人格解码。'
+      : '你是一位精通《麻衣神相》观察体系与现代性格心理学的面相分析顾问。我已附上一张「双联观测图」：左侧为无遮挡高清原图（供你观察眼神聚散、气色、肌肉松弛度与细微纹路），右侧为前端算法标注的三停与星盘点位图。请结合画面肉眼可见的神态细节与下方客观几何数据，完成一次“以形观神、先证后断”的深度性格与隐性人格解码。';
 
   return `${intro}
 
-【已测绘量化数据（已做歪头旋转校正）】
-- 五行面型权重：${wxText}（本地初判原型：${report.archetypeTitle}）
-- 三停比例：上停 ${t.upperPct}% / 中停 ${t.middlePct}% / 下停 ${t.lowerPct}%（${report.thirdsInsight.pattern}）
+【客观几何测绘数据（已做歪头旋转校正，仅作形态参考）】
+- 五行轮廓几何权重：${wxText}（${summary.elementCombo}）
+- 三停比例：上停 ${t.upperPct}% / 中停 ${t.middlePct}% / 下停 ${t.lowerPct}%（${summary.thirdsPattern}）
 - 骨相轮廓：面长颧宽比 ${r.faceAspect}，额宽比 ${r.foreheadRatio}，下颌角比 ${r.jawRatio}，地阁宽比 ${r.chinRatio}
 - 印堂与眉：印堂/眼宽比 ${r.yintangRatio}，眉眼距 ${r.browEyeRatio}，眉势倾角 ${r.browTiltDeg}°，眉长比 ${r.browLengthRatio}
 - 眼部结构：眼裂高宽比 ${r.eyeOpenness}，眼尾倾角 ${r.eyeTiltDeg}°
@@ -27,27 +27,27 @@ export function buildAnalysisPrompt(report, mode = 'gemini') {
 - 姿态角参考：Roll ${m.pose.rollDeg}° / Yaw ${m.pose.yawDeg}° / Pitch ${m.pose.pitchDeg}°
 
 【分析要求】
-1. 严格剔除封建宿命论与吉凶寿元断语，聚焦性格特质、潜意识防御机制、表里反差与相处建议。
-2. 必须补充纯几何算法看不到的“观神”线索：重点观察原图中的眼神聚散与防备度、眉心/眼周/嘴角的松弛度、整体气色质感、以及左右半脸表达出的情绪反差。
-3. 坚持“先证后断”：每条性格判断都引用具体的画面线索或比例数据。
-4. 语言克制、现代、有洞察感，避免空泛的星座套话。
+1. 剔除封建宿命论与吉凶寿元断语，聚焦真实可感的性格特质、情绪防御机制、表里反差与具体可落地的成长/相处建议。
+2. 严禁说“外冷内热、很有想法、有时容易内耗”这类放之四海皆准的套话；每一个判断都必须先点明**原图里具体看到的证据**（如眼神松紧、下眼睑与嘴角用力习惯、眉间肌理、气色明暗、左右半脸表情差），再推演性格。
+3. 必须给出 2 到 3 条真正有建设性、能立刻执行的建议（例如在沟通、决策、情绪恢复或亲密关系里的具体调整方式）。
+4. 语气直白、清醒、克制，不讨好、不吓人。
 
-请先输出清晰易读的中文深度分析，然后在回复的最末尾附带一个标准 JSON 代码块（字段名保持英文完全一致，以便我回填进「观相」应用渲染星盘卡片）：
+请先输出清晰易读的中文深度分析，然后在回复的最末尾附带一个标准 JSON 代码块（字段名保持英文完全一致，以便回填进「观相」应用渲染星盘卡片）：
 
 \`\`\`json
 {
-  "archetype": "四到八字现代人格称号",
-  "verdict": "一句 40 字以内的核心总批（直白概括）",
-  "plainTraits": ["一句直白性格底色", "一句藏在背后的特质", "一句处事节奏"],
+  "archetype": "四到八字精准人格称号",
+  "verdict": "一句 40 字以内的直白核心总评",
+  "plainTraits": ["一句具体的性格底色", "一句藏在背后的真实需求", "一句处事与情绪节奏"],
   "oracleVerse": ["七字古谶句一", "七字古谶句二", "七字古谶句三", "七字古谶句四"],
-  "spiritObservation": "关于眼神聚散、气色与肌肉松弛度的观神洞察（约 80-140 字）",
+  "spiritObservation": "关于眼神聚散、气色质感与面部肌肉松弛度的观神洞察（约 80-140 字）",
   "outerMask": "外在社交面具与第一印象（约 60-110 字）",
   "innerSelf": "隐藏在背后的真实人格底色与情绪需求（约 60-110 字）",
-  "blindSpot": "潜意识盲区与实用相处/自我成长建议（约 60-110 字）",
+  "blindSpot": "具体可执行的 2-3 条盲区提醒与相处/成长建议（约 80-140 字）",
   "highlights": [
-    { "part": "眼/眉/鼻/唇/印堂/颧颌其一", "insight": "结合画面证据的一句精准解读" },
-    { "part": "部位二", "insight": "结合画面证据的一句精准解读" },
-    { "part": "部位三", "insight": "结合画面证据的一句精准解读" }
+    { "part": "眼/眉/鼻/唇/印堂/颧颌其一", "insight": "引用画面具体证据的一句精准解读" },
+    { "part": "部位二", "insight": "引用画面具体证据的一句精准解读" },
+    { "part": "部位三", "insight": "引用画面具体证据的一句精准解读" }
   ]
 }
 \`\`\``;
@@ -156,7 +156,7 @@ function cleanStr(val) {
 /**
  * 合成 1600x1040 高清双联观测图（左：无遮挡原图，右：星盘测绘标尺图，底：关键数据条）
  */
-export function buildDualPanelCanvas(sourceImage, overlayCanvas, report, theme = 'dark') {
+export function buildDualPanelCanvas(sourceImage, overlayCanvas, summary, theme = 'dark') {
   const width = 1600;
   const height = 1040;
   const canvas = document.createElement('canvas');
@@ -216,9 +216,9 @@ export function buildDualPanelCanvas(sourceImage, overlayCanvas, report, theme =
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  const m = report.metrics;
+  const m = summary.metrics;
   const items = [
-    ['五行初判', report.elementCombo],
+    ['五行几何', summary.elementCombo],
     ['三停比例', `${m.thirds.upperPct}% / ${m.thirds.middlePct}% / ${m.thirds.lowerPct}%`],
     ['眼裂 / 眉眼', `${m.ratios.eyeOpenness} / ${m.ratios.browEyeRatio}`],
     ['鼻翼 / 唇厚', `${m.ratios.noseWingRatio} / ${m.ratios.lipThickness}`],

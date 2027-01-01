@@ -174,20 +174,20 @@
           </div>
 
           <div class="calibrate-actions">
-            <button type="button" class="primary-btn" id="confirmCalibrateBtn">确认解相</button>
+            <button type="button" class="primary-btn" id="confirmCalibrateBtn">生成测绘数据</button>
             <button type="button" class="text-link" id="changePhotoFromCalBtn">更换照片</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 阶段 4：星盘报告主视图 -->
-    <section class="view-section view-report hidden" id="reportView" aria-labelledby="archetypeHeading">
+    <!-- 阶段 4：客观测绘数据 + 双路径 AI 深度解相 -->
+    <section class="view-section view-report hidden" id="reportView" aria-labelledby="actionHubHeading">
       <div class="workbench-grid report-grid">
         <!-- 左侧（手机顶部）：交互星盘画布 -->
         <div class="canvas-column report-canvas-col">
           <div class="canvas-frame">
-            <canvas id="reportCanvas" class="astrolabe-canvas" aria-label="交互式星盘面相解读画布"></canvas>
+            <canvas id="reportCanvas" class="astrolabe-canvas" aria-label="交互式星盘面相测绘画布"></canvas>
           </div>
 
           <div class="segmented-bar" role="tablist" aria-label="星盘叠加图层" id="layerTabs">
@@ -198,116 +198,105 @@
             <button type="button" role="tab" class="seg-btn" aria-selected="false" data-layer="clean">原图</button>
           </div>
 
-          <div class="focus-callout" id="focusCallout" aria-live="polite">
-            <div class="focus-callout-head">
-              <span class="focus-callout-title" id="focusPalaceName">点击照片宫位锚点查看联动解析</span>
-              <span class="focus-callout-metric" id="focusPalaceMetric"></span>
-            </div>
-            <p class="focus-callout-body" id="focusPalaceText">当前已开启本地测绘，点击五官锚点即可快速定位对应的性格与隐性特征。</p>
-          </div>
-
           <div class="canvas-utility-row">
             <button type="button" class="text-link" id="recalibrateBtn">重调三停</button>
             <button type="button" class="text-link" id="replacePhotoBtn">换一张照片</button>
           </div>
         </div>
 
-        <!-- 右侧（手机下方）：结构化人格解码报告 -->
+        <!-- 右侧（手机下方）：AI 深度结果（按需展开） + 双路径入口 + 纯客观测绘数据 -->
         <div class="panel-column report-content-col">
-          <!-- 最上层：直白总结核心画像 -->
-          <div class="report-block report-overview" id="reportOverviewCard">
-            <div class="overview-topline">
-              <h2 id="archetypeHeading" class="archetype-title">金水相成 · 清明共情者</h2>
-              <span class="report-source" id="reportSourceText">本地测绘</span>
-            </div>
-            <p class="verdict-copy" id="verdictCopy"></p>
-            <div class="plain-summary-list" id="plainSummaryList" aria-label="核心性格总结"></div>
-          </div>
-
-          <!-- 第二层：命盘古谶语卡片 -->
-          <section class="report-block oracle-card report-oracle" id="reportOracleCard" aria-label="命盘古谶语">
-            <div class="oracle-head">
-              <span class="oracle-label">命盘古谶</span>
-              <span class="oracle-hint" id="reportOracleSource">依形定谶</span>
-            </div>
-            <div class="oracle-lines" id="reportOracleLines"></div>
-            <p class="oracle-note" id="reportOracleNote"></p>
-          </section>
-
-          <!-- AI 深度观神融合区（导入 Gemini 或千问返回后显示） -->
-          <div class="report-block ai-insight-block hidden" id="aiInsightBlock">
-            <div class="block-subhead">
-              <span id="aiInsightHeading">深度观神洞察</span>
-              <button type="button" class="text-link" id="clearAiInsightBtn">还原本地版</button>
-            </div>
-            <div class="ai-insight-body" id="aiInsightBody"></div>
-          </div>
-
-          <!-- 升级深析与导出操作区 -->
-          <div class="report-block action-hub" aria-label="深度观神与分享导出">
-            <div class="block-subhead">
-              <span>深度观神与导出</span>
-              <span class="tabular-meta" id="qwenStatusHint">未配置千问 Key</span>
-            </div>
-            <p class="muted-copy">可免费导出给 Gemini 观神，或直连千问视觉。</p>
-            <div class="hub-actions">
-              <button type="button" class="primary-btn" id="openGeminiExportBtn">导出给 Gemini 深度观神</button>
-              <button type="button" class="secondary-action" id="importGeminiBtn">回填 Gemini 结果</button>
-              <button type="button" class="secondary-action" id="runQwenBtn">千问视觉直析</button>
-              <button type="button" class="secondary-action" id="exportCardBtn">生成分享长图</button>
-            </div>
-          </div>
-
-          <!-- 报告分栏：表里反差 / 五官宫位 / 五行三停 / 测绘数据 -->
-          <div class="report-block report-tabs-block">
-            <div class="segmented-bar pill-detail-tabs" role="tablist" aria-label="解读详情切换" id="reportDetailTabs">
-              <span class="seg-indicator" aria-hidden="true"></span>
-              <button type="button" role="tab" class="seg-btn active" aria-selected="true" data-tab="contrast">表里反差</button>
-              <button type="button" role="tab" class="seg-btn" aria-selected="false" data-tab="palaces">五官宫位</button>
-              <button type="button" role="tab" class="seg-btn" aria-selected="false" data-tab="wuxing">五行三停</button>
-              <button type="button" role="tab" class="seg-btn" aria-selected="false" data-tab="metrics">测绘数据</button>
+          <!-- AI 深度解相结果区（千问直析或 Gemini 回填后展示） -->
+          <div class="ai-result-section hidden" id="aiResultSection">
+            <div class="report-block ai-overview-card">
+              <div class="overview-topline">
+                <h2 id="aiArchetypeTitle" class="archetype-title">深度观神解读</h2>
+                <button type="button" class="text-link" id="clearAiInsightBtn">清除解读</button>
+              </div>
+              <span class="report-source" id="aiSourceTag"></span>
+              <p class="verdict-copy" id="aiVerdictCopy"></p>
+              <div class="plain-summary-list hidden" id="aiPlainTraits"></div>
             </div>
 
-            <div class="tab-panel" id="tabContrast" role="tabpanel">
-              <div class="contrast-stack" id="contrastStack"></div>
-            </div>
+            <section class="report-block oracle-card report-oracle hidden" id="aiOracleCard" aria-label="观神定谶">
+              <div class="oracle-head">
+                <span class="oracle-label">观神定谶</span>
+                <span class="oracle-hint" id="aiOracleSource">AI 依神定谶</span>
+              </div>
+              <div class="oracle-lines" id="aiOracleLines"></div>
+            </section>
 
-            <div class="tab-panel hidden" id="tabPalaces" role="tabpanel">
-              <div class="palace-list" id="palaceList"></div>
-            </div>
-
-            <div class="tab-panel hidden" id="tabWuxing" role="tabpanel">
-              <div class="wuxing-panel-stack">
-                <div class="wuxing-section" aria-label="五行面型能量分布">
-                  <div class="block-subhead">
-                    <span>五行面型分布</span>
-                    <span class="tabular-meta" id="dominantElementsText"></span>
-                  </div>
-                  <div class="wuxing-bars" id="wuxingBars"></div>
-                </div>
-                <div class="thirds-section" aria-label="三停比例与能量倾向">
-                  <div class="block-subhead">
-                    <span>三停结构权重</span>
-                    <span class="tabular-meta" id="thirdsPatternText"></span>
-                  </div>
-                  <div class="thirds-track" id="thirdsTrack" aria-hidden="true">
-                    <div class="thirds-seg thirds-upper" id="thirdsBarUpper"></div>
-                    <div class="thirds-seg thirds-middle" id="thirdsBarMiddle"></div>
-                    <div class="thirds-seg thirds-lower" id="thirdsBarLower"></div>
-                  </div>
-                  <div class="thirds-legend" id="thirdsLegend"></div>
-                  <p class="muted-copy" id="thirdsSummaryCopy"></p>
-                </div>
+            <div class="report-block ai-detail-card">
+              <div class="segmented-bar two-col-tabs" role="tablist" aria-label="深度解相详情切换" id="aiDetailTabs">
+                <span class="seg-indicator" aria-hidden="true"></span>
+                <button type="button" role="tab" class="seg-btn active" aria-selected="true" data-ai-tab="insight">观神与建议</button>
+                <button type="button" role="tab" class="seg-btn" aria-selected="false" data-ai-tab="evidence">细节证据</button>
+              </div>
+              <div class="tab-panel" id="aiTabInsight" role="tabpanel">
+                <div class="ai-insight-body" id="aiInsightBody"></div>
+              </div>
+              <div class="tab-panel hidden" id="aiTabEvidence" role="tabpanel">
+                <div class="evidence-list" id="aiEvidenceList"></div>
               </div>
             </div>
+          </div>
 
-            <div class="tab-panel hidden" id="tabMetrics" role="tabpanel">
+          <!-- 第一顺位：双路径 AI 深度解相入口 -->
+          <div class="report-block action-hub" aria-labelledby="actionHubHeading">
+            <div class="block-subhead">
+              <h2 id="actionHubHeading" class="section-heading">深度观神</h2>
+              <span class="tabular-meta" id="qwenStatusHint">未配置千问 Key</span>
+            </div>
+            <p class="muted-copy">本地仅输出客观测绘数据；性格洞察与建设性建议由视觉模型结合原图神态生成。</p>
+            <div class="hub-primary-paths">
+              <button type="button" class="primary-btn" id="runQwenBtn">千问视觉一键深析</button>
+              <button type="button" class="primary-btn secondary-primary" id="openGeminiExportBtn">导出 Gemini 提示词</button>
+            </div>
+            <div class="hub-secondary-row">
+              <button type="button" class="secondary-action" id="importGeminiBtn">回填 Gemini 结果</button>
+              <button type="button" class="secondary-action" id="exportCardBtn">导出长图</button>
+            </div>
+          </div>
+
+          <!-- 第二顺位：纯客观测绘数据卡 -->
+          <div class="report-block metrics-card" aria-label="星盘客观测绘数据">
+            <div class="block-subhead">
+              <span>测绘数据</span>
+              <span class="tabular-meta" id="measureSourceText">478 点测绘</span>
+            </div>
+
+            <div class="thirds-section compact-top" aria-label="三停比例">
+              <div class="block-subhead">
+                <span>三停比例</span>
+                <span class="tabular-meta" id="thirdsPatternText"></span>
+              </div>
+              <div class="thirds-track" id="thirdsTrack" aria-hidden="true">
+                <div class="thirds-seg thirds-upper" id="thirdsBarUpper"></div>
+                <div class="thirds-seg thirds-middle" id="thirdsBarMiddle"></div>
+                <div class="thirds-seg thirds-lower" id="thirdsBarLower"></div>
+              </div>
+              <div class="thirds-legend" id="thirdsLegend"></div>
+            </div>
+
+            <div class="wuxing-section" aria-label="五行轮廓几何占比">
+              <div class="block-subhead">
+                <span>五行轮廓几何占比</span>
+                <span class="tabular-meta" id="dominantElementsText"></span>
+              </div>
+              <div class="wuxing-bars" id="wuxingBars"></div>
+            </div>
+
+            <div class="metrics-section">
+              <div class="block-subhead">
+                <span>五官与骨相实测</span>
+                <span class="muted-copy">点击照片锚点可定位</span>
+              </div>
               <div class="metrics-table" id="metricsTable"></div>
             </div>
           </div>
 
           <footer class="report-footer">
-            <p>本工具依据《麻衣神相》观察体系与现代性格心理学转译，仅用于东方传统文化体验与自我性格探索，不构成命运或医疗判断。</p>
+            <p>几何测绘仅反映面部比例，仅供东方传统文化体验与自我观察参考。</p>
           </footer>
         </div>
       </div>

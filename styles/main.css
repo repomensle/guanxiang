@@ -1092,6 +1092,90 @@ body {
   color: var(--accent);
 }
 
+/* 双路径深度观神操作区 & AI 结果区 */
+.ai-result-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.two-col-tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.two-col-tabs .seg-indicator {
+  width: calc((100% - 6px) / 2);
+}
+
+.hub-primary-paths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.secondary-primary {
+  background: var(--surface-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--specular);
+}
+
+.hub-secondary-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.metrics-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.compact-top {
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.wuxing-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.evidence-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.evidence-item {
+  padding: 13px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.evidence-item:first-child {
+  padding-top: 4px;
+}
+
+.evidence-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.evidence-part {
+  font-family: var(--font-serif);
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--accent);
+}
+
 /* 深度观神操作区 */
 .hub-actions {
   display: flex;
@@ -1183,12 +1267,19 @@ body {
 
 .metric-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.8fr) minmax(0, 0.85fr);
   gap: 10px;
-  padding: 11px 0;
+  padding: 11px 8px;
+  margin-inline: -8px;
+  border-radius: var(--radius-sm);
   border-bottom: 1px solid var(--border-subtle);
   align-items: baseline;
   font-size: var(--text-sm);
+  transition: background-color 180ms var(--ease-out);
+}
+
+.metric-row.is-highlighted {
+  background: var(--accent-soft);
 }
 
 .metric-row:last-child {
@@ -1486,6 +1577,10 @@ body {
   .report-block,
   .calibrate-panel {
     padding: 18px 16px;
+  }
+
+  .hub-primary-paths {
+    grid-template-columns: 1fr;
   }
 
   .hub-actions {

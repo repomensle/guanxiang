@@ -6,7 +6,7 @@ import {
   computeThirdsPercentages,
   estimateDefaultCalibration
 } from './metrics.js';
-import { analyzePhysiognomy, getDailyOracle } from './physiognomy.js';
+import { getDailyOracle, summarizeMeasurements } from './physiognomy.js';
 import {
   buildLandmarksFromManualAnchors,
   createDefaultManualAnchors,
@@ -45,7 +45,7 @@ const state = {
   defaultCalibration: null,
   manualMode: false,
   manualAnchors: null,
-  report: null,
+  summary: null,
   aiInsight: null,
   layer: 'thirds',
   selectedPalaceId: null,
@@ -186,18 +186,28 @@ function cacheElements() {
     'changePhotoFromCalBtn',
     'reportCanvas',
     'layerTabs',
-    'focusPalaceName',
-    'focusPalaceMetric',
-    'focusPalaceText',
     'recalibrateBtn',
     'replacePhotoBtn',
-    'archetypeHeading',
-    'reportSourceText',
-    'verdictCopy',
-    'plainSummaryList',
-    'reportOracleSource',
-    'reportOracleLines',
-    'reportOracleNote',
+    'aiResultSection',
+    'aiArchetypeTitle',
+    'aiSourceTag',
+    'aiVerdictCopy',
+    'aiPlainTraits',
+    'aiOracleCard',
+    'aiOracleSource',
+    'aiOracleLines',
+    'aiDetailTabs',
+    'aiTabInsight',
+    'aiTabEvidence',
+    'aiInsightBody',
+    'aiEvidenceList',
+    'clearAiInsightBtn',
+    'qwenStatusHint',
+    'openGeminiExportBtn',
+    'importGeminiBtn',
+    'runQwenBtn',
+    'exportCardBtn',
+    'measureSourceText',
     'dominantElementsText',
     'wuxingBars',
     'thirdsPatternText',
@@ -205,23 +215,6 @@ function cacheElements() {
     'thirdsBarMiddle',
     'thirdsBarLower',
     'thirdsLegend',
-    'thirdsSummaryCopy',
-    'aiInsightBlock',
-    'aiInsightHeading',
-    'aiInsightBody',
-    'clearAiInsightBtn',
-    'qwenStatusHint',
-    'openGeminiExportBtn',
-    'importGeminiBtn',
-    'runQwenBtn',
-    'exportCardBtn',
-    'reportDetailTabs',
-    'tabContrast',
-    'tabPalaces',
-    'tabWuxing',
-    'tabMetrics',
-    'contrastStack',
-    'palaceList',
     'metricsTable',
     'geminiExportDialog',
     'dualPreviewImg',
@@ -436,13 +429,13 @@ function enterCalibrateView(isManual) {
     ? '拖动照片上的 12 个金色圆点对齐五官轮廓，完成后即可生成完整星盘报告。'
     : '拖动照片右侧标尺上下微调位置，确认发际线后即可解相。';
   els.calibrateGuideText.textContent = isManual
-    ? '可重点对齐发际线、印堂、双外眼角、鼻底、双颧骨与下巴，系统会即时重算三停与五行比例。'
+    ? '可重点对齐发际线、印堂、双外眼角、鼻底、双颧骨与下巴，系统会即时重算三停与几何比例。'
     : '若有刘海遮挡，请将最上方标尺移至真实发际线位置。也可切换为手动 12 点定位。';
   els.toggleManualModeBtn.textContent = isManual ? '返回三停基准线' : '切换手动 12 点定位';
 
   const metrics = computeFaceMetrics(state.landmarks, state.calibration, state.imageAspect);
   if (isManual) {
-    els.poseNotice.textContent = '当前为手动 12 点定位，请先拖动金色圆点对齐五官，再点「确认解相」生成专属分析。';
+    els.poseNotice.textContent = '当前为手动 12 点定位，请先拖动金色圆点对齐五官，再点「生成测绘数据」。';
     els.poseNotice.classList.remove('hidden');
   } else if (metrics.pose.warnings.length > 0) {
     els.poseNotice.textContent = metrics.pose.warnings.join(' ');
@@ -731,54 +724,41 @@ function generateAndShowReport() {
     state.landmarks = buildLandmarksFromManualAnchors(state.manualAnchors);
   }
   const metrics = computeFaceMetrics(state.landmarks, state.calibration, state.imageAspect);
-  state.report = analyzePhysiognomy(metrics);
-  state.selectedPalaceId = state.report.palaces[0]?.id || null;
+  state.summary = summarizeMeasurements(metrics);
+  state.selectedPalaceId = null;
   renderReportContent();
   switchView('report');
 }
 
 function renderReportContent() {
-  const report = state.report;
-  if (!report) return;
-  const m = report.metrics;
+  const summary = state.summary;
+  if (!summary) return;
+  const m = summary.metrics;
   const ai = state.aiInsight;
 
-  els.archetypeHeading.textContent = ai?.archetype || report.archetypeTitle;
-  els.reportSourceText.textContent = ai
-    ? `${ai.provider || 'AI'}深度观神`
-    : m.source === 'manual'
-    ? '手动星盘测绘'
-    : '本地测绘';
-  els.verdictCopy.textContent = ai?.verdict || report.plainSummary || report.verdict;
+  // 客观测绘区
+  els.measureSourceText.textContent = m.source === 'manual' ? '手动 12 点测绘' : '478 点自动测绘';
+  els.dominantElementsText.textContent = summary.elementCombo;
 
-  // 最上层 3 条直白核心特征
-  const plainItems =
-    ai?.plainTraits?.length === 3
-      ? ai.plainTraits.map((txt, i) => ({
-          label: ['性格底色', '藏在背后', '处事节奏'][i],
-          text: txt
-        }))
-      : report.plainHighlights || [];
-  els.plainSummaryList.innerHTML = plainItems
-    .map(
-      (item) => `
-      <div class="plain-row">
-        <span class="plain-label">${escapeHtml(item.label)}</span>
-        <p class="plain-text">${escapeHtml(item.text)}</p>
-      </div>`
-    )
-    .join('');
+  const { upperPct, middlePct, lowerPct } = m.thirds;
+  els.thirdsPatternText.textContent = summary.thirdsPattern;
+  els.thirdsBarUpper.style.width = `${upperPct}%`;
+  els.thirdsBarMiddle.style.width = `${middlePct}%`;
+  els.thirdsBarLower.style.width = `${lowerPct}%`;
+  els.thirdsLegend.innerHTML = `
+    <div class="thirds-item">
+      <span class="thirds-item-head">上停 ${upperPct}%</span>
+      <span class="thirds-item-desc">发际至眉心</span>
+    </div>
+    <div class="thirds-item">
+      <span class="thirds-item-head">中停 ${middlePct}%</span>
+      <span class="thirds-item-desc">眉心至鼻底</span>
+    </div>
+    <div class="thirds-item">
+      <span class="thirds-item-head">下停 ${lowerPct}%</span>
+      <span class="thirds-item-desc">鼻底至下巴</span>
+    </div>`;
 
-  // 第二层：命盘古谶卡
-  const oracleLines = ai?.oracleVerse?.length >= 4 ? ai.oracleVerse : report.oracle?.lines || [];
-  els.reportOracleSource.textContent = ai?.oracleVerse?.length >= 4 ? `${ai.provider || 'AI'}观神定谶` : '依形定谶';
-  els.reportOracleLines.innerHTML = formatOracleLinesHtml(oracleLines);
-  els.reportOracleNote.textContent = report.oracle?.note || report.elementHint;
-
-  els.dominantElementsText.textContent = report.elementCombo;
-  els.thirdsSummaryCopy.textContent = report.thirdsInsight.summary;
-
-  // 五行分布
   els.wuxingBars.innerHTML = m.wuxing
     .map((w) => {
       const isTop = w.key === m.primaryElement.key;
@@ -791,191 +771,126 @@ function renderReportContent() {
     })
     .join('');
 
-  // 三停刻度
-  const { upperPct, middlePct, lowerPct } = m.thirds;
-  els.thirdsPatternText.textContent = report.thirdsInsight.pattern;
-  els.thirdsBarUpper.style.width = `${upperPct}%`;
-  els.thirdsBarMiddle.style.width = `${middlePct}%`;
-  els.thirdsBarLower.style.width = `${lowerPct}%`;
-  els.thirdsLegend.innerHTML = `
-    <div class="thirds-item">
-      <span class="thirds-item-head">上停 ${upperPct}%</span>
-      <span class="thirds-item-desc">思辨与洞察</span>
-    </div>
-    <div class="thirds-item">
-      <span class="thirds-item-head">中停 ${middlePct}%</span>
-      <span class="thirds-item-desc">意志与行动</span>
-    </div>
-    <div class="thirds-item">
-      <span class="thirds-item-head">下停 ${lowerPct}%</span>
-      <span class="thirds-item-desc">情绪与承托</span>
-    </div>`;
+  els.metricsTable.innerHTML = summary.items
+    .map(
+      (it) => `
+      <div class="metric-row ${it.group === state.selectedPalaceId ? 'is-highlighted' : ''}" data-group="${it.group}">
+        <span class="metric-row-name">${escapeHtml(it.name)}</span>
+        <span class="metric-row-val">${escapeHtml(it.value)}</span>
+        <span class="metric-row-note">${escapeHtml(it.shape)}</span>
+      </div>`
+    )
+    .join('');
 
-  // AI 深度观神融合区
+  // AI 深度解相区（按需展示）
   if (ai) {
-    els.aiInsightBlock.classList.remove('hidden');
-    els.aiInsightHeading.textContent = `${ai.provider || 'AI'}深度观神洞察${ai.model ? ` · ${ai.model}` : ''}`;
-    const blocks = [];
+    els.aiResultSection.classList.remove('hidden');
+    els.aiArchetypeTitle.textContent = ai.archetype || `${ai.provider || 'AI'}深度观神`;
+    els.aiSourceTag.textContent = `${ai.provider || 'AI'}${ai.model ? ` · ${ai.model}` : ''}`;
+    els.aiVerdictCopy.textContent = ai.verdict || '';
+    els.aiVerdictCopy.classList.toggle('hidden', !ai.verdict);
+
+    if (ai.plainTraits?.length) {
+      const labels = ['性格底色', '藏在背后', '处事节奏'];
+      els.aiPlainTraits.innerHTML = ai.plainTraits
+        .slice(0, 3)
+        .map(
+          (txt, idx) => `
+          <div class="plain-row">
+            <span class="plain-label">${labels[idx] || '要点'}</span>
+            <p class="plain-text">${escapeHtml(txt)}</p>
+          </div>`
+        )
+        .join('');
+      els.aiPlainTraits.classList.remove('hidden');
+    } else {
+      els.aiPlainTraits.classList.add('hidden');
+      els.aiPlainTraits.innerHTML = '';
+    }
+
+    if (ai.oracleVerse?.length >= 4) {
+      els.aiOracleSource.textContent = `${ai.provider || 'AI'}依神定谶`;
+      els.aiOracleLines.innerHTML = formatOracleLinesHtml(ai.oracleVerse);
+      els.aiOracleCard.classList.remove('hidden');
+    } else {
+      els.aiOracleCard.classList.add('hidden');
+      els.aiOracleLines.innerHTML = '';
+    }
+
+    const insightBlocks = [];
     if (ai.spiritObservation) {
-      blocks.push(`<p class="ai-paragraph">${escapeHtml(ai.spiritObservation)}</p>`);
+      insightBlocks.push(`<p class="ai-paragraph">${escapeHtml(ai.spiritObservation)}</p>`);
     }
     if (ai.outerMask) {
-      blocks.push(`
+      insightBlocks.push(`
         <div class="ai-subrow">
-          <span class="ai-subrow-title">外在社交面具</span>
+          <span class="ai-subrow-title">外在社交呈象</span>
           <p class="ai-paragraph">${escapeHtml(ai.outerMask)}</p>
         </div>`);
     }
     if (ai.innerSelf) {
-      blocks.push(`
+      insightBlocks.push(`
         <div class="ai-subrow">
           <span class="ai-subrow-title">隐藏人格底色</span>
           <p class="ai-paragraph">${escapeHtml(ai.innerSelf)}</p>
         </div>`);
     }
     if (ai.blindSpot) {
-      blocks.push(`
+      insightBlocks.push(`
         <div class="ai-subrow">
-          <span class="ai-subrow-title">盲区与相处建议</span>
+          <span class="ai-subrow-title">建设性建议与盲区提醒</span>
           <p class="ai-paragraph">${escapeHtml(ai.blindSpot)}</p>
         </div>`);
     }
+    els.aiInsightBody.innerHTML = insightBlocks.join('');
+
     if (ai.highlights?.length) {
-      blocks.push(`
-        <div class="ai-subrow">
-          <span class="ai-subrow-title">细节证据锚点</span>
-          ${ai.highlights
-            .map(
-              (h) => `<p class="muted-copy"><strong style="color:var(--text)">${escapeHtml(h.part)}：</strong>${escapeHtml(h.insight)}</p>`
-            )
-            .join('')}
-        </div>`);
+      els.aiEvidenceList.innerHTML = ai.highlights
+        .map(
+          (h) => `
+          <div class="evidence-item">
+            <span class="evidence-part">${escapeHtml(h.part)}</span>
+            <p class="body-copy">${escapeHtml(h.insight)}</p>
+          </div>`
+        )
+        .join('');
+    } else {
+      els.aiEvidenceList.innerHTML = '<p class="muted-copy">本次回复未包含分部位证据摘要。</p>';
     }
-    els.aiInsightBody.innerHTML = blocks.join('');
   } else {
-    els.aiInsightBlock.classList.add('hidden');
+    els.aiResultSection.classList.add('hidden');
     els.aiInsightBody.innerHTML = '';
+    els.aiEvidenceList.innerHTML = '';
   }
 
-  // 表里反差页签
-  els.contrastStack.innerHTML = [
-    {
-      title: `三停重心 · ${report.thirdsInsight.pattern}`,
-      body: report.thirdsInsight.summary
-    },
-    ...report.contrast
-  ]
-    .map(
-      (item) => `
-      <article class="contrast-item">
-        <h3 class="contrast-title">${escapeHtml(item.title)}</h3>
-        <p class="body-copy">${escapeHtml(item.body)}</p>
-      </article>`
-    )
-    .join('');
-
-  // 五官宫位页签
-  els.palaceList.innerHTML = report.palaces
-    .map(
-      (p) => `
-      <article class="palace-item ${p.id === state.selectedPalaceId ? 'is-selected' : ''}" data-palace-id="${p.id}" tabindex="0" role="button">
-        <div class="palace-head">
-          <span class="palace-name">${escapeHtml(p.name)}</span>
-          <span class="palace-reading">${escapeHtml(p.state)} · ${escapeHtml(p.metricText)}</span>
-        </div>
-        <p class="body-copy">${escapeHtml(p.reading)}</p>
-        <p class="palace-classic">${escapeHtml(p.classic)}</p>
-      </article>`
-    )
-    .join('');
-
-  els.palaceList.querySelectorAll('.palace-item').forEach((node) => {
-    const activate = () => {
-      selectPalace(node.dataset.palaceId, false);
-    };
-    node.addEventListener('click', activate);
-    node.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        activate();
-      }
-    });
-  });
-
-  // 量化测绘数据页签
-  const r = m.ratios;
-  const rows = [
-    ['三停比例', `${upperPct}% / ${middlePct}% / ${lowerPct}%`, report.thirdsInsight.pattern],
-    ['面长颧宽比', r.faceAspect.toFixed(2), r.faceAspect >= 1.48 ? '偏修长' : r.faceAspect <= 1.32 ? '偏圆阔' : '均衡'],
-    ['额宽 / 颧宽', r.foreheadRatio.toFixed(2), r.foreheadRatio >= 0.85 ? '上庭开阔' : r.foreheadRatio <= 0.78 ? '线条收敛' : '适中'],
-    ['下颌 / 颧宽', r.jawRatio.toFixed(2), r.jawRatio >= 0.83 ? '骨力支撑强' : r.jawRatio <= 0.75 ? '清秀收拢' : '过渡匀称'],
-    ['地阁 / 颧宽', r.chinRatio.toFixed(2), r.chinRatio >= 0.42 ? '下停敦实' : r.chinRatio <= 0.34 ? '灵巧收尖' : '适中'],
-    ['印堂 / 眼宽', r.yintangRatio.toFixed(2), r.yintangRatio >= 1.12 ? '开阔舒展' : r.yintangRatio <= 0.88 ? '紧凑专注' : '适中'],
-    ['眉眼间距比', r.browEyeRatio.toFixed(2), r.browEyeRatio >= 0.64 ? '克制疏朗' : r.browEyeRatio <= 0.48 ? '直接紧密' : '协调'],
-    ['眉势倾角', `${r.browTiltDeg.toFixed(1)}°`, r.browTiltDeg >= 5 ? '上扬' : r.browTiltDeg <= -3 ? '柔和微垂' : '平缓'],
-    ['眼裂高宽比', r.eyeOpenness.toFixed(2), r.eyeOpenness >= 0.38 ? '圆润敏锐' : r.eyeOpenness <= 0.29 ? '修长沉静' : '匀衡'],
-    ['眼尾仰角', `${r.eyeTiltDeg.toFixed(1)}°`, r.eyeTiltDeg >= 4 ? '略上扬' : r.eyeTiltDeg <= -2 ? '略下垂' : '平和'],
-    ['鼻长占比', r.noseLenRatio.toFixed(2), r.noseLenRatio >= 0.33 ? '清直有主见' : '灵动协调'],
-    ['鼻翼 / 眼宽', r.noseWingRatio.toFixed(2), r.noseWingRatio >= 1.24 ? '扎实务实' : r.noseWingRatio <= 1.04 ? '秀气内敛' : '匀称'],
-    ['口宽 / 颧宽', r.mouthWidthRatio.toFixed(2), r.mouthWidthRatio >= 0.42 ? '外放爽朗' : '内敛含蓄'],
-    ['唇厚比', r.lipThickness.toFixed(2), r.lipThickness >= 0.64 ? '丰润重情' : r.lipThickness <= 0.47 ? '利落慎言' : '适中'],
-    ['上下唇比', r.lipBalance.toFixed(2), r.lipBalance >= 0.95 ? '偏重给予' : '偏重感受'],
-    ['嘴角自然势', r.mouthCornerTilt.toFixed(2), r.mouthCornerTilt >= 0.06 ? '天然微扬' : r.mouthCornerTilt <= -0.05 ? '偏平清冷' : '平静'],
-    ['人中占比', r.philtrumRatio.toFixed(2), '相对下停高度'],
-    ['左右微差指数', `${m.asymmetry.score} / 100`, m.asymmetry.score >= 34 ? '反差鲜明' : m.asymmetry.score >= 16 ? '自然适度' : '高度一致'],
-    ['姿态角 Roll / Yaw', `${m.pose.rollDeg}° / ${m.pose.yawDeg}°`, m.pose.quality === 'optimal' ? '正脸佳' : '已校正参考']
-  ];
-  els.metricsTable.innerHTML = rows
-    .map(
-      ([name, val, note]) => `
-      <div class="metric-row">
-        <span class="metric-row-name">${name}</span>
-        <span class="metric-row-val">${val}</span>
-        <span class="metric-row-note">${note}</span>
-      </div>`
-    )
-    .join('');
-
-  updateFocusCallout();
   updateQwenStatusHint();
   requestAnimationFrame(() => {
     updateSegmentedIndicator(els.layerTabs, true);
-    updateSegmentedIndicator(els.reportDetailTabs, true);
+    if (ai) updateSegmentedIndicator(els.aiDetailTabs, true);
   });
 }
 
-function selectPalace(palaceId, switchTab = false) {
+function selectPalace(palaceId) {
   state.selectedPalaceId = palaceId;
-  els.palaceList.querySelectorAll('.palace-item').forEach((node) => {
-    node.classList.toggle('is-selected', node.dataset.palaceId === palaceId);
+  els.metricsTable.querySelectorAll('.metric-row').forEach((row) => {
+    row.classList.toggle('is-highlighted', row.dataset.group === palaceId);
   });
-  updateFocusCallout();
-  if (switchTab) {
-    activateDetailTab('palaces');
+  const firstMatch = els.metricsTable.querySelector(`.metric-row[data-group="${palaceId}"]`);
+  if (firstMatch && window.innerWidth < 900) {
+    firstMatch.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   rerenderActiveCanvas();
 }
 
-function updateFocusCallout() {
-  if (!state.report) return;
-  const target = state.report.palaces.find((p) => p.id === state.selectedPalaceId) || state.report.palaces[0];
-  if (!target) return;
-  els.focusPalaceName.textContent = `${target.name} · ${target.state}`;
-  els.focusPalaceMetric.textContent = target.metricText;
-  els.focusPalaceText.textContent = target.reading;
-}
-
-function activateDetailTab(tabName) {
-  els.reportDetailTabs.querySelectorAll('.seg-btn').forEach((btn) => {
-    const active = btn.dataset.tab === tabName;
+function activateAiDetailTab(tabName) {
+  els.aiDetailTabs.querySelectorAll('.seg-btn').forEach((btn) => {
+    const active = btn.dataset.aiTab === tabName;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-selected', String(active));
   });
-  updateSegmentedIndicator(els.reportDetailTabs, false);
-  els.tabContrast.classList.toggle('hidden', tabName !== 'contrast');
-  els.tabPalaces.classList.toggle('hidden', tabName !== 'palaces');
-  els.tabWuxing.classList.toggle('hidden', tabName !== 'wuxing');
-  els.tabMetrics.classList.toggle('hidden', tabName !== 'metrics');
+  updateSegmentedIndicator(els.aiDetailTabs, false);
+  els.aiTabInsight.classList.toggle('hidden', tabName !== 'insight');
+  els.aiTabEvidence.classList.toggle('hidden', tabName !== 'evidence');
 }
 
 function openDialog(dialog) {
@@ -994,8 +909,7 @@ function syncDialogScrollLock() {
 }
 
 async function openGeminiExportDialog() {
-  if (!state.report || !state.image) return;
-  // 先离屏渲染一张“三停标尺 + 关键锚点”清晰图用于双联右侧
+  if (!state.summary || !state.image) return;
   const tempCanvas = document.createElement('canvas');
   const tempHost = document.createElement('div');
   tempHost.style.position = 'fixed';
@@ -1012,7 +926,7 @@ async function openGeminiExportDialog() {
     theme: state.theme,
     selectedPalaceId: null
   });
-  const dualCanvas = buildDualPanelCanvas(state.image, tempCanvas, state.report, state.theme);
+  const dualCanvas = buildDualPanelCanvas(state.image, tempCanvas, state.summary, state.theme);
   document.body.removeChild(tempHost);
 
   if (state.dualObjectUrl) {
@@ -1021,7 +935,7 @@ async function openGeminiExportDialog() {
   state.dualBlob = await canvasToBlob(dualCanvas, 'image/png', 0.94);
   state.dualObjectUrl = URL.createObjectURL(state.dualBlob);
   els.dualPreviewImg.src = state.dualObjectUrl;
-  els.promptPreviewText.value = buildAnalysisPrompt(state.report, 'gemini');
+  els.promptPreviewText.value = buildAnalysisPrompt(state.summary, 'gemini');
   openDialog(els.geminiExportDialog);
 }
 
@@ -1049,7 +963,7 @@ async function shareOrDownloadBlob(blob, filename, title) {
 }
 
 async function handleRunQwen() {
-  if (!state.report || !state.image) return;
+  if (!state.summary || !state.image) return;
   if (!state.qwenSettings.apiKey) {
     populateSettingsForm();
     openDialog(els.settingsDialog);
@@ -1062,13 +976,13 @@ async function handleRunQwen() {
   btn.disabled = true;
   btn.textContent = '正在观神深析…';
   try {
-    const insight = await callQwenVision(state.image, state.report, state.qwenSettings);
+    const insight = await callQwenVision(state.image, state.summary, state.qwenSettings);
     state.aiInsight = insight;
     renderReportContent();
     showToast('千问视觉深度观神已完成');
-    els.aiInsightBlock.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    els.aiResultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (err) {
-    showToast(err.message || '千问调用失败，可改用免费 Gemini 模式', 4200);
+    showToast(err.message || '千问调用失败，可改用导出 Gemini 提示词', 4200);
   } finally {
     btn.disabled = false;
     btn.textContent = originalText;
@@ -1076,10 +990,10 @@ async function handleRunQwen() {
 }
 
 async function openShareCardDialog() {
-  if (!state.report || !state.image) return;
+  if (!state.summary || !state.image) return;
   const cardCanvas = buildShareCardCanvas({
     sourceImage: state.image,
-    report: state.report,
+    summary: state.summary,
     aiInsight: state.aiInsight,
     theme: state.theme
   });
@@ -1219,14 +1133,14 @@ function bindEvents() {
     });
   });
 
-  // 报告画布点击宫位锚点联动
+  // 报告画布点击宫位锚点联动高亮对应实测行
   els.reportCanvas.addEventListener('click', (e) => {
     if (!state.reportGeom || !state.landmarks) return;
     if (state.layer === 'clean' || state.layer === 'symmetry') return;
     const pos = getCanvasPointerPos(els.reportCanvas, e);
     const hitId = hitTestPalaceAnchor(pos.x, pos.y, state.landmarks, state.reportGeom);
     if (hitId) {
-      selectPalace(hitId, true);
+      selectPalace(hitId);
     }
   });
 
@@ -1235,9 +1149,9 @@ function bindEvents() {
   });
   els.replacePhotoBtn.addEventListener('click', () => switchView('upload'));
 
-  // 报告详情分段页签
-  els.reportDetailTabs.querySelectorAll('.seg-btn').forEach((btn) => {
-    btn.addEventListener('click', () => activateDetailTab(btn.dataset.tab));
+  // AI 深度解相分段页签
+  els.aiDetailTabs.querySelectorAll('.seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => activateAiDetailTab(btn.dataset.aiTab));
   });
 
   // AI 与导出交互
@@ -1279,7 +1193,7 @@ function bindEvents() {
   els.clearAiInsightBtn.addEventListener('click', () => {
     state.aiInsight = null;
     renderReportContent();
-    showToast('已还原为本地星盘测绘结果');
+    showToast('已清除 AI 解读');
   });
 
   els.runQwenBtn.addEventListener('click', handleRunQwen);
