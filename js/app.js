@@ -53,7 +53,9 @@ const state = {
   calGeom: null,
   reportGeom: null,
   dualBlob: null,
+  dualObjectUrl: null,
   cardBlob: null,
+  cardObjectUrl: null,
   qwenSettings: loadQwenSettings()
 };
 
@@ -633,6 +635,21 @@ function activateDetailTab(tabName) {
   els.tabMetrics.classList.toggle('hidden', tabName !== 'metrics');
 }
 
+function openDialog(dialog) {
+  if (!dialog) return;
+  document.documentElement.classList.add('dialog-open');
+  if (!dialog.open) {
+    dialog.showModal();
+  }
+  const body = dialog.querySelector('.dialog-body');
+  if (body) body.scrollTop = 0;
+}
+
+function syncDialogScrollLock() {
+  const anyOpen = Boolean(document.querySelector('.sheet-dialog[open]'));
+  document.documentElement.classList.toggle('dialog-open', anyOpen);
+}
+
 async function openGeminiExportDialog() {
   if (!state.report || !state.image) return;
   // 先离屏渲染一张“三停标尺 + 关键锚点”清晰图用于双联右侧
@@ -655,10 +672,14 @@ async function openGeminiExportDialog() {
   const dualCanvas = buildDualPanelCanvas(state.image, tempCanvas, state.report, state.theme);
   document.body.removeChild(tempHost);
 
+  if (state.dualObjectUrl) {
+    URL.revokeObjectURL(state.dualObjectUrl);
+  }
   state.dualBlob = await canvasToBlob(dualCanvas, 'image/png', 0.94);
-  els.dualPreviewImg.src = URL.createObjectURL(state.dualBlob);
+  state.dualObjectUrl = URL.createObjectURL(state.dualBlob);
+  els.dualPreviewImg.src = state.dualObjectUrl;
   els.promptPreviewText.value = buildAnalysisPrompt(state.report, 'gemini');
-  els.geminiExportDialog.showModal();
+  openDialog(els.geminiExportDialog);
 }
 
 async function shareOrDownloadBlob(blob, filename, title) {
@@ -688,7 +709,7 @@ async function handleRunQwen() {
   if (!state.report || !state.image) return;
   if (!state.qwenSettings.apiKey) {
     populateSettingsForm();
-    els.settingsDialog.showModal();
+    openDialog(els.settingsDialog);
     showToast('请先填入千问 API Key 后保存');
     return;
   }
@@ -719,9 +740,13 @@ async function openShareCardDialog() {
     aiInsight: state.aiInsight,
     theme: state.theme
   });
+  if (state.cardObjectUrl) {
+    URL.revokeObjectURL(state.cardObjectUrl);
+  }
   state.cardBlob = await canvasToBlob(cardCanvas, 'image/png', 0.94);
-  els.cardPreviewImg.src = URL.createObjectURL(state.cardBlob);
-  els.cardPreviewDialog.showModal();
+  state.cardObjectUrl = URL.createObjectURL(state.cardBlob);
+  els.cardPreviewImg.src = state.cardObjectUrl;
+  openDialog(els.cardPreviewDialog);
 }
 
 function escapeHtml(str) {
@@ -744,7 +769,7 @@ function bindEvents() {
 
   els.settingsOpenBtn.addEventListener('click', () => {
     populateSettingsForm();
-    els.settingsDialog.showModal();
+    openDialog(els.settingsDialog);
   });
 
   // 关闭弹窗通用处理
@@ -754,11 +779,12 @@ function bindEvents() {
     });
   });
 
-  // 点击 dialog 背景遮罩关闭
+  // 点击 dialog 背景遮罩关闭 + 同步页面滚动锁
   document.querySelectorAll('.sheet-dialog').forEach((dialog) => {
     dialog.addEventListener('click', (e) => {
       if (e.target === dialog) dialog.close();
     });
+    dialog.addEventListener('close', syncDialogScrollLock);
   });
 
   // 文件选择与拍照
@@ -869,7 +895,7 @@ function bindEvents() {
   });
 
   els.importGeminiBtn.addEventListener('click', () => {
-    els.geminiImportDialog.showModal();
+    openDialog(els.geminiImportDialog);
   });
   els.confirmImportBtn.addEventListener('click', () => {
     try {

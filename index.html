@@ -67,52 +67,35 @@
     <!-- 阶段 1：上传与本地星盘入口 -->
     <section class="view-section view-upload" id="uploadView" aria-labelledby="uploadHeading">
       <div class="upload-layout">
-        <div class="upload-intro">
-          <h1 id="uploadHeading" class="display-title">读懂面容里的表象与隐性人格</h1>
-          <p class="intro-copy">上传一张清晰正脸照片，本地完成星盘点位测绘与《麻衣神相》框架解析，可一键导出给 Gemini 深度观神或直连千问视觉。</p>
-        </div>
+        <h1 id="uploadHeading" class="display-title">照见表象与隐性人格</h1>
 
         <div class="upload-stage" id="dropZone" role="region" aria-label="照片上传区">
           <svg class="stage-reticle" viewBox="0 0 320 320" fill="none" aria-hidden="true">
-            <circle cx="160" cy="160" r="142" stroke="currentColor" stroke-width="0.9" opacity="0.28"/>
-            <circle cx="160" cy="160" r="118" stroke="currentColor" stroke-width="0.9" stroke-dasharray="2 7" opacity="0.4"/>
-            <ellipse cx="160" cy="162" rx="68" ry="88" stroke="currentColor" stroke-width="1.05" opacity="0.55"/>
-            <line x1="160" y1="22" x2="160" y2="298" stroke="currentColor" stroke-width="0.8" opacity="0.25"/>
-            <line x1="60" y1="112" x2="260" y2="112" stroke="currentColor" stroke-width="0.8" opacity="0.22"/>
-            <line x1="60" y1="176" x2="260" y2="176" stroke="currentColor" stroke-width="0.8" opacity="0.22"/>
-            <line x1="60" y1="242" x2="260" y2="242" stroke="currentColor" stroke-width="0.8" opacity="0.22"/>
-            <circle cx="160" cy="74" r="2.6" fill="currentColor" opacity="0.85"/>
-            <circle cx="160" cy="112" r="2.2" fill="currentColor" opacity="0.75"/>
-            <circle cx="160" cy="176" r="2.2" fill="currentColor" opacity="0.75"/>
-            <circle cx="160" cy="250" r="2.6" fill="currentColor" opacity="0.85"/>
-            <circle cx="132" cy="136" r="2" fill="currentColor" opacity="0.7"/>
-            <circle cx="188" cy="136" r="2" fill="currentColor" opacity="0.7"/>
-            <circle cx="160" cy="212" r="1.8" fill="currentColor" opacity="0.65"/>
+            <circle cx="160" cy="160" r="142" stroke="currentColor" stroke-width="0.9" opacity="0.34"/>
+            <circle cx="160" cy="160" r="118" stroke="currentColor" stroke-width="0.9" stroke-dasharray="2 7" opacity="0.45"/>
+            <ellipse cx="160" cy="162" rx="68" ry="88" stroke="currentColor" stroke-width="1.1" opacity="0.62"/>
+            <line x1="160" y1="22" x2="160" y2="298" stroke="currentColor" stroke-width="0.8" opacity="0.3"/>
+            <line x1="60" y1="112" x2="260" y2="112" stroke="currentColor" stroke-width="0.8" opacity="0.26"/>
+            <line x1="60" y1="176" x2="260" y2="176" stroke="currentColor" stroke-width="0.8" opacity="0.26"/>
+            <line x1="60" y1="242" x2="260" y2="242" stroke="currentColor" stroke-width="0.8" opacity="0.26"/>
+            <circle cx="160" cy="74" r="2.8" fill="currentColor" opacity="0.9"/>
+            <circle cx="160" cy="112" r="2.2" fill="currentColor" opacity="0.8"/>
+            <circle cx="160" cy="176" r="2.2" fill="currentColor" opacity="0.8"/>
+            <circle cx="160" cy="250" r="2.8" fill="currentColor" opacity="0.9"/>
+            <circle cx="132" cy="136" r="2" fill="currentColor" opacity="0.75"/>
+            <circle cx="188" cy="136" r="2" fill="currentColor" opacity="0.75"/>
+            <circle cx="160" cy="212" r="1.8" fill="currentColor" opacity="0.7"/>
           </svg>
 
           <div class="upload-stage-content">
             <label for="photoInput" class="primary-btn upload-trigger" id="uploadTrigger">选择正脸照片</label>
             <input type="file" id="photoInput" accept="image/*" class="sr-only">
-            <p class="stage-hint">或将照片拖放到此处 · 也支持 <button type="button" class="text-link" id="cameraTriggerBtn">直接拍照</button></p>
+            <button type="button" class="text-link" id="cameraTriggerBtn">直接拍照</button>
             <input type="file" id="cameraInput" accept="image/*" capture="user" class="sr-only">
-            <p class="privacy-note">照片默认仅在设备本地计算，不会上传到任何中转服务器。</p>
           </div>
         </div>
 
-        <div class="shooting-tips" aria-label="拍摄与测绘说明">
-          <div class="tip-row">
-            <span class="tip-term">正脸自然光</span>
-            <span class="tip-desc">平视镜头、放松表情，减少大侧脸与强阴影干扰。</span>
-          </div>
-          <div class="tip-row">
-            <span class="tip-term">三停微调</span>
-            <span class="tip-desc">自动预估发际线后支持手指微调，避免刘海造成误差。</span>
-          </div>
-          <div class="tip-row">
-            <span class="tip-term">双擎深析</span>
-            <span class="tip-desc">离线秒出规则版，可导出双联图给 Gemini 或直连千问视觉。</span>
-          </div>
-        </div>
+        <p class="upload-footnote">正脸自然光 · 照片仅本地处理</p>
       </div>
     </section>
 
@@ -262,7 +245,7 @@
               <span>深度观神与导出</span>
               <span class="tabular-meta" id="qwenStatusHint">未配置千问 Key</span>
             </div>
-            <p class="muted-copy">默认可免费导出双联图与提示词到 Gemini 订阅版观察眼神气色，也可直连千问视觉。</p>
+            <p class="muted-copy">可免费导出给 Gemini 观神，或直连千问视觉。</p>
             <div class="hub-actions">
               <button type="button" class="primary-btn" id="openGeminiExportBtn">导出给 Gemini 深度观神</button>
               <button type="button" class="secondary-action" id="importGeminiBtn">回填 Gemini 结果</button>
@@ -308,18 +291,18 @@
         <button type="button" class="dialog-close" data-close-dialog="geminiExportDialog" aria-label="关闭弹窗">关闭</button>
       </div>
       <div class="dialog-body">
-        <p class="muted-copy">已合成双联观测图：左侧保留无遮挡原图便于观察眼神与气色，右侧叠加星盘标尺。发给 Gemini 后可复制回复，再点「回填 Gemini 结果」渲染成星盘卡片。</p>
+        <p class="muted-copy">左为原图观神，右为星盘标尺。发给 Gemini 后复制回复，再点「回填 Gemini 结果」。</p>
         <div class="dual-preview-wrap">
           <img id="dualPreviewImg" class="dual-preview-img" alt="无遮挡原图与星盘测绘双联观测图">
-        </div>
-        <div class="dialog-action-row">
-          <button type="button" class="primary-btn" id="shareDualImgBtn">保存 / 分享双联图</button>
-          <button type="button" class="secondary-action" id="copyPromptBtn">复制深度提示词</button>
         </div>
         <details class="prompt-details">
           <summary>查看提示词全文</summary>
           <textarea id="promptPreviewText" class="dialog-textarea" readonly rows="10" aria-label="Gemini 深度分析提示词"></textarea>
         </details>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="primary-btn" id="shareDualImgBtn">保存 / 分享双联图</button>
+        <button type="button" class="secondary-action" id="copyPromptBtn">复制深度提示词</button>
       </div>
     </div>
   </dialog>
@@ -332,11 +315,11 @@
         <button type="button" class="dialog-close" data-close-dialog="geminiImportDialog" aria-label="关闭弹窗">关闭</button>
       </div>
       <div class="dialog-body">
-        <p class="muted-copy">将 Gemini 的完整回复直接粘贴到下方。系统会自动提取末尾的 JSON 结构，纯文字回复同样可融合呈现。</p>
-        <textarea id="geminiPasteInput" class="dialog-textarea" rows="10" placeholder="粘贴 Gemini 返回的完整内容，或其中的 JSON 代码块……"></textarea>
-        <div class="dialog-action-row">
-          <button type="button" class="primary-btn" id="confirmImportBtn">融合并更新星盘</button>
-        </div>
+        <p class="muted-copy">粘贴 Gemini 的完整回复，自动提取末尾 JSON 或按纯文字融合。</p>
+        <textarea id="geminiPasteInput" class="dialog-textarea" rows="10" placeholder="粘贴 Gemini 返回的完整内容……"></textarea>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="primary-btn" id="confirmImportBtn">融合并更新星盘</button>
       </div>
     </div>
   </dialog>
@@ -405,13 +388,13 @@
         <button type="button" class="dialog-close" data-close-dialog="cardPreviewDialog" aria-label="关闭弹窗">关闭</button>
       </div>
       <div class="dialog-body">
-        <p class="muted-copy">手机端可直接点分享保存，或在图片上长按保存到相册。</p>
+        <p class="muted-copy">上下滑动预览，长按图片或点击底部按钮保存。</p>
         <div class="card-preview-wrap">
           <img id="cardPreviewImg" class="card-preview-img" alt="观相星盘人格分享长图">
         </div>
-        <div class="dialog-action-row">
-          <button type="button" class="primary-btn" id="shareCardBtn">保存 / 分享长图</button>
-        </div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="primary-btn" id="shareCardBtn">保存 / 分享长图</button>
       </div>
     </div>
   </dialog>
