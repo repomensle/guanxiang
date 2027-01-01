@@ -119,3 +119,91 @@ test('parseAiResponse 正确解析代码块 JSON、裸 JSON 与纯文本降级',
 
   assert.throws(() => parseAiResponse('   '), /粘贴内容为空/);
 });
+
+test('五种典型真实比例脸型能够准确区分对应主五行与原型', () => {
+  function makeFace(opts) {
+    const {
+      fw, fh, foreW, jawW, chinW,
+      eyeW = 0.22, eyeH, interEye = 1.0, eyeTilt = 0,
+      browGap = 0.55, noseW = 1.15, lipT, upperPct = 0.33, midPct = 0.34
+    } = opts;
+    const cx = 0.5;
+    const topY = 0.20;
+    const chinY = topY + fh;
+    const browY = topY + fh * (upperPct - 0.04);
+    const noseBaseY = browY + fh * midPct;
+    const eyeY = browY + fh * 0.11;
+    const ew = fw * eyeW;
+    const ie = ew * interEye;
+    const eh = ew * eyeH;
+    const tiltDy = Math.tan((eyeTilt * Math.PI) / 180) * ew;
+    const mouthY = noseBaseY + (chinY - noseBaseY) * 0.38;
+    const lh = ew * lipT;
+    const hairY = Math.max(0.02, topY - fh * 0.11);
+    return {
+      landmarks: {
+        source: 'mediapipe',
+        foreheadTop: { x: cx, y: topY, z: 0 },
+        browCenter: { x: cx, y: browY, z: 0 },
+        noseBridge: { x: cx, y: eyeY, z: 0 },
+        noseTip: { x: cx, y: noseBaseY - fh * 0.04, z: 0 },
+        noseBase: { x: cx, y: noseBaseY, z: 0 },
+        chin: { x: cx, y: chinY, z: 0 },
+        leftBrowInner: { x: cx - (ew * interEye) / 2, y: browY, z: 0 },
+        leftBrowPeak: { x: cx - ie / 2 - ew * 0.5, y: eyeY - eh / 2 - ew * browGap, z: 0 },
+        leftBrowOuter: { x: cx - ie / 2 - ew * 1.1, y: browY + 0.01, z: 0 },
+        rightBrowInner: { x: cx + (ew * interEye) / 2, y: browY, z: 0 },
+        rightBrowPeak: { x: cx + ie / 2 + ew * 0.5, y: eyeY - eh / 2 - ew * browGap, z: 0 },
+        rightBrowOuter: { x: cx + ie / 2 + ew * 1.1, y: browY + 0.01, z: 0 },
+        leftEyeOuter: { x: cx - ie / 2 - ew, y: eyeY - tiltDy, z: 0 },
+        leftEyeInner: { x: cx - ie / 2, y: eyeY, z: 0 },
+        leftEyeTop: { x: cx - ie / 2 - ew / 2, y: eyeY - eh / 2, z: 0 },
+        leftEyeBottom: { x: cx - ie / 2 - ew / 2, y: eyeY + eh / 2, z: 0 },
+        rightEyeInner: { x: cx + ie / 2, y: eyeY, z: 0 },
+        rightEyeOuter: { x: cx + ie / 2 + ew, y: eyeY - tiltDy, z: 0 },
+        rightEyeTop: { x: cx + ie / 2 + ew / 2, y: eyeY - eh / 2, z: 0 },
+        rightEyeBottom: { x: cx + ie / 2 + ew / 2, y: eyeY + eh / 2, z: 0 },
+        leftNoseWing: { x: cx - (ew * noseW) / 2, y: noseBaseY - 0.01, z: 0 },
+        rightNoseWing: { x: cx + (ew * noseW) / 2, y: noseBaseY - 0.01, z: 0 },
+        mouthLeft: { x: cx - fw * 0.21, y: mouthY, z: 0 },
+        mouthRight: { x: cx + fw * 0.21, y: mouthY, z: 0 },
+        upperLipTop: { x: cx, y: mouthY - lh * 0.45, z: 0 },
+        upperLipInner: { x: cx, y: mouthY, z: 0 },
+        lowerLipInner: { x: cx, y: mouthY + 0.002, z: 0 },
+        lowerLipBottom: { x: cx, y: mouthY + lh * 0.55, z: 0 },
+        foreheadLeft: { x: cx - (fw * foreW) / 2, y: topY + fh * 0.1, z: 0 },
+        foreheadRight: { x: cx + (fw * foreW) / 2, y: topY + fh * 0.1, z: 0 },
+        cheekLeft: { x: cx - fw / 2, y: eyeY + fh * 0.18, z: 0 },
+        cheekRight: { x: cx + fw / 2, y: eyeY + fh * 0.18, z: 0 },
+        jawLeft: { x: cx - (fw * jawW) / 2, y: mouthY + fh * 0.08, z: 0 },
+        jawRight: { x: cx + (fw * jawW) / 2, y: mouthY + fh * 0.08, z: 0 },
+        chinLeft: { x: cx - (fw * chinW) / 2, y: chinY - fh * 0.04, z: 0 },
+        chinRight: { x: cx + (fw * chinW) / 2, y: chinY - fh * 0.04, z: 0 },
+        contour: []
+      },
+      calibration: { hairlineY: hairY, browY, noseBaseY, chinY }
+    };
+  }
+
+  const cases = [
+    ['water', { fw: 0.34, fh: 0.38, foreW: 0.80, jawW: 0.77, chinW: 0.39, eyeH: 0.42, eyeTilt: -3, lipT: 0.72, noseW: 1.12 }],
+    ['wood',  { fw: 0.27, fh: 0.42, foreW: 0.82, jawW: 0.72, chinW: 0.36, eyeH: 0.31, lipT: 0.50, noseW: 1.00, upperPct: 0.38, midPct: 0.31 }],
+    ['metal', { fw: 0.31, fh: 0.39, foreW: 0.87, jawW: 0.88, chinW: 0.40, eyeH: 0.28, lipT: 0.42, noseW: 1.10 }],
+    ['fire',  { fw: 0.30, fh: 0.40, foreW: 0.88, jawW: 0.68, chinW: 0.28, eyeH: 0.35, eyeTilt: 7, lipT: 0.54, noseW: 1.02 }],
+    ['earth', { fw: 0.33, fh: 0.39, foreW: 0.80, jawW: 0.89, chinW: 0.47, eyeH: 0.32, lipT: 0.60, noseW: 1.38, upperPct: 0.29, midPct: 0.32 }]
+  ];
+
+  const titles = new Set();
+  for (const [expectedPrimary, opts] of cases) {
+    const { landmarks, calibration } = makeFace(opts);
+    const m = computeFaceMetrics(landmarks, calibration, 1);
+    const r = analyzePhysiognomy(m);
+    assert.equal(
+      m.primaryElement.key,
+      expectedPrimary,
+      `期望主五行 ${expectedPrimary}，实际 ${m.primaryElement.key} (${m.wuxing.map((w) => w.label + w.pct).join(' ')})`
+    );
+    titles.add(r.archetypeTitle);
+  }
+  assert.equal(titles.size, 5, `5 种脸型应得出 5 个不同原型，实际 ${titles.size}`);
+});

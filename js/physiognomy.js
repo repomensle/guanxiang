@@ -280,15 +280,15 @@ function describeThirds(thirds) {
 function buildPalaces(metrics) {
   const r = metrics.ratios;
 
-  // 印堂（命宫）
+  // 印堂（命宫，真实眉内端距/眼宽比，均值约 0.95-1.05）
   const yintangTrait =
-    r.yintangRatio >= 1.15
+    r.yintangRatio >= 1.12
       ? {
           state: '开阔舒展',
           text: '印堂相对宽敞，面对突如其来的变化包容度较高，不容易第一时间陷入焦虑或钻牛角尖，心态留有余地。',
           classic: '《麻衣神相》称印堂为命宫，重在开阔明净，现代视角下映射情绪容错与心理弹性。'
         }
-      : r.yintangRatio <= 0.92
+      : r.yintangRatio <= 0.88
       ? {
           state: '聚拢紧密',
           text: '眉心距离偏紧凑，专注度与钻研劲头较强，但遇到在意的事时容易绷紧神经、反复复盘细节。',
@@ -300,11 +300,11 @@ function buildPalaces(metrics) {
           classic: '传统相学重“印堂宽窄适中”，对应稳定适度的边界感与应变节奏。'
         };
 
-  // 眉（保寿官）
+  // 眉（保寿官，真实眉眼距均值约 0.50-0.62）
   const browTextParts = [];
-  if (r.browEyeRatio >= 0.92) {
+  if (r.browEyeRatio >= 0.64) {
     browTextParts.push('眉眼间距较开，情绪外露克制，在社交场合注重体面与个人空间，慢热而有分寸。');
-  } else if (r.browEyeRatio <= 0.68) {
+  } else if (r.browEyeRatio <= 0.48) {
     browTextParts.push('眉眼靠得较近，情感反应直接、行动力紧凑，对亲近的人投入度高，也更容易被对方态度牵动。');
   } else {
     browTextParts.push('眉眼距恰到好处，既能保持观察距离，也不会显得过于疏离。');
@@ -314,25 +314,25 @@ function buildPalaces(metrics) {
   } else if (r.browTiltDeg <= -3) {
     browTextParts.push('眉势偏平缓微垂，性格底色里温和善解人意，冲突面前常选择先降温。');
   }
-  const browState = r.browEyeRatio >= 0.92 ? '疏朗克制' : r.browEyeRatio <= 0.68 ? '紧凑直率' : '平和协调';
+  const browState = r.browEyeRatio >= 0.64 ? '疏朗克制' : r.browEyeRatio <= 0.48 ? '紧凑直率' : '平和协调';
 
-  // 眼（监察官）
+  // 眼（监察官，真实眼裂高宽比均值约 0.30-0.37）
   const eyeParts = [];
-  if (r.eyeOpenness >= 0.36) {
+  if (r.eyeOpenness >= 0.38) {
     eyeParts.push('眼裂相对圆润饱满，情绪接收敏锐、共情速度快，心里对善意与冷漠有很直观的雷达。');
-  } else if (r.eyeOpenness <= 0.27) {
+  } else if (r.eyeOpenness <= 0.29) {
     eyeParts.push('眼型偏修长沉静，观察世界习惯多看一步再下判断，带有天然的冷静审视感。');
   } else {
     eyeParts.push('眼型比例舒展，感性感知与理性筛选配合得比较自然。');
   }
   if (r.eyeTiltDeg >= 4) {
     eyeParts.push('眼尾微扬，表达与自尊心偏鲜明，内心有自己的骄傲与审美门槛。');
-  } else if (r.eyeTiltDeg <= -3) {
+  } else if (r.eyeTiltDeg <= -2) {
     eyeParts.push('眼尾微垂，自带亲和与软化冲突的能量，容易让人卸下防备倾诉心事。');
   }
-  const eyeState = r.eyeOpenness >= 0.36 ? '圆润敏锐' : r.eyeOpenness <= 0.27 ? '修长审慎' : '明净匀衡';
+  const eyeState = r.eyeOpenness >= 0.38 ? '圆润敏锐' : r.eyeOpenness <= 0.29 ? '修长审慎' : '明净匀衡';
 
-  // 鼻（审辨官）
+  // 鼻（审辨官，真实鼻翼/眼宽比均值约 1.05-1.24）
   const noseParts = [];
   if (r.noseLenRatio >= 0.33) {
     noseParts.push('鼻梁占比偏修长，自我主体意识强，有自己的做事准则，不易被外界三言两语轻易带偏。');
@@ -341,18 +341,18 @@ function buildPalaces(metrics) {
   } else {
     noseParts.push('鼻长与面部比例协调，原则感与变通性兼顾。');
   }
-  if (r.noseWingRatio >= 1.12) {
+  if (r.noseWingRatio >= 1.24) {
     noseParts.push('鼻翼轮廓扎实，对现实资源、生活质量与风险控制有清晰的务实考量。');
-  } else if (r.noseWingRatio <= 0.92) {
+  } else if (r.noseWingRatio <= 1.04) {
     noseParts.push('鼻翼秀气内敛，物欲相对克制，更在意精神体验、审美品质与内在舒适。');
   }
-  const noseState = r.noseWingRatio >= 1.12 ? '扎实有主见' : r.noseLenRatio >= 0.33 ? '清直重原则' : '灵动善变通';
+  const noseState = r.noseWingRatio >= 1.24 ? '扎实务实' : r.noseWingRatio <= 1.04 ? '秀气内敛' : r.noseLenRatio >= 0.33 ? '清直重原则' : '匀称协调';
 
-  // 口唇（出纳官）
+  // 口唇（出纳官，真实唇厚比均值约 0.48-0.63）
   const mouthParts = [];
-  if (r.lipThickness >= 0.72) {
+  if (r.lipThickness >= 0.64) {
     mouthParts.push('唇部丰润，情感表达欲望与体验力充沛，重视真实温度、真诚互动与生活质感。');
-  } else if (r.lipThickness <= 0.48) {
+  } else if (r.lipThickness <= 0.47) {
     mouthParts.push('唇线偏利落克制，话语往往经过筛选才出口，越是关键情绪越习惯内部消化。');
   } else {
     mouthParts.push('唇厚适中，感性表达与理性克制保持均衡。');
@@ -362,21 +362,23 @@ function buildPalaces(metrics) {
   } else if (r.mouthCornerTilt <= -0.05) {
     mouthParts.push('静止时嘴角略平或微沉，容易显得严肃清冷，实则可能只是专注或习惯收着情绪。');
   }
-  const mouthState = r.lipThickness >= 0.72 ? '丰润重情' : r.lipThickness <= 0.48 ? '清敛慎言' : '匀停有度';
+  const mouthState = r.lipThickness >= 0.64 ? '丰润重情' : r.lipThickness <= 0.47 ? '清敛慎言' : '匀停有度';
 
-  // 颧颌与地阁（骨相支撑）
+  // 颧颌与地阁（骨相支撑，真实颌宽比均值 0.75-0.83，地阁比均值 0.34-0.42）
   const jawParts = [];
-  if (r.jawRatio >= 0.85) {
+  if (r.jawRatio >= 0.83) {
     jawParts.push('下颌骨支撑有力，心理抗压底盘稳，面对高压或质疑时不容易轻易放弃自己的立场。');
   } else if (r.jawRatio <= 0.75) {
     jawParts.push('下颌线条收拢秀气，审美敏感、感知精致，在冲突中更依赖策略与灵巧而非硬碰硬。');
   } else {
     jawParts.push('颧颌过渡匀称，既有独立主见也留出合作回旋的余地。');
   }
-  if (r.chinRatio >= 0.56) {
+  if (r.chinRatio >= 0.42) {
     jawParts.push('地阁偏厚实，重视长期稳定感与身边人的踏实相处。');
+  } else if (r.chinRatio <= 0.34) {
+    jawParts.push('地阁线条收尖灵巧，直觉与审美感受力突出，处事讲求效率与分寸。');
   }
-  const jawState = r.jawRatio >= 0.85 ? '骨力稳健' : r.jawRatio <= 0.75 ? '清秀灵巧' : '匀称柔韧';
+  const jawState = r.jawRatio >= 0.83 ? '骨力稳健' : r.jawRatio <= 0.75 ? '清秀灵巧' : '匀称柔韧';
 
   return [
     {
@@ -442,8 +444,8 @@ function buildContrast(metrics) {
   const items = [];
 
   // 张力 1：外在骨相 vs 内在五官柔软度
-  const rationalBone = r.jawRatio >= 0.83 || r.browEyeRatio >= 0.9 || r.lipThickness <= 0.5;
-  const softFeatures = r.eyeOpenness >= 0.34 || r.lipThickness >= 0.68 || r.eyeTiltDeg <= -2.5;
+  const rationalBone = r.jawRatio >= 0.82 || r.browEyeRatio >= 0.62 || r.lipThickness <= 0.48;
+  const softFeatures = r.eyeOpenness >= 0.36 || r.lipThickness >= 0.62 || r.eyeTiltDeg <= -2;
 
   if (rationalBone && softFeatures) {
     items.push({
@@ -511,9 +513,9 @@ function buildPlainHighlights(metrics, archetype) {
   const hiddenSide =
     asym.score >= 34
       ? '外人眼前保持得体和体面，真正放松或委屈只会留给极少数信任的人。'
-      : r.eyeOpenness >= 0.34 || r.lipThickness >= 0.68
+      : r.eyeOpenness >= 0.37 || r.lipThickness >= 0.63
       ? '嘴上不一定软，但心很容易被真诚打动，对细节和冷暖非常敏感。'
-      : r.jawRatio >= 0.84
+      : r.jawRatio >= 0.83
       ? '看着随和好说话，遇到原则问题其实非常硬气，不容易被轻易说服。'
       : '心里标准清晰，喜欢平等舒适的相处距离，不太习惯强行讨好谁。';
 

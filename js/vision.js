@@ -9,16 +9,34 @@ const VISION_CDNS = [
     wasmBase: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm'
   },
   {
+    name: 'jsDelivr Fastly',
+    bundleUrl: 'https://fastly.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs',
+    wasmBase: 'https://fastly.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm'
+  },
+  {
     name: 'unpkg',
     bundleUrl: 'https://unpkg.com/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs',
     wasmBase: 'https://unpkg.com/@mediapipe/tasks-vision@0.10.18/wasm'
   }
 ];
 
-const MODEL_URL =
-  'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const MODEL_URLS = [
+  {
+    name: '同源本地模型',
+    url: new URL('../models/face_landmarker.task', import.meta.url).href
+  },
+  {
+    name: 'jsDelivr 镜像',
+    url: 'https://cdn.jsdelivr.net/gh/repomensle/guanxiang@main/models/face_landmarker.task'
+  },
+  {
+    name: 'Google Storage',
+    url: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'
+  }
+];
 
 let landmarkerPromise = null;
+let filesetPromise = null;
 
 function withTimeout(promise, ms, label) {
   let timer;
@@ -74,25 +92,45 @@ export async function loadAndNormalizeImage(file, maxEdge = 1440) {
   }
 }
 
-async function getLandmarker(onStatus) {
-  if (landmarkerPromise) return landmarkerPromise;
+async function loadVisionRuntime(onStatus) {
+  if (filesetPromise) return filesetPromise;
 
-  landmarkerPromise = (async () => {
+  filesetPromise = (async () => {
     let lastError = null;
     for (const cdn of VISION_CDNS) {
       try {
         onStatus?.(`正在加载视觉测绘组件（${cdn.name}）…`);
-        const visionMod = await withTimeout(import(cdn.bundleUrl), 10000, '加载视觉模块');
+        const visionMod = await withTimeout(import(cdn.bundleUrl), 12000, '加载视觉模块');
         const fileset = await withTimeout(
           visionMod.FilesetResolver.forVisionTasks(cdn.wasmBase),
-          12000,
+          15000,
           '加载 WASM 运行时'
         );
-        onStatus?.('正在载入 478 点人脸星盘模型…');
+        return { visionMod, fileset };
+      } catch (err) {
+        lastError = err;
+      }
+    }
+    filesetPromise = null;
+    throw lastError || new Error('未能加载 WASM 视觉运行时');
+  })();
+
+  return filesetPromise;
+}
+
+async function getLandmarker(onStatus) {
+  if (landmarkerPromise) return landmarkerPromise;
+
+  landmarkerPromise = (async () => {
+    const { visionMod, fileset } = await loadVisionRuntime(onStatus);
+    let lastError = null;
+    for (const modelSource of MODEL_URLS) {
+      try {
+        onStatus?.(`正在载入 478 点人脸星盘模型（${modelSource.name}）…`);
         const detector = await withTimeout(
           visionMod.FaceLandmarker.createFromOptions(fileset, {
             baseOptions: {
-              modelAssetPath: MODEL_URL,
+              modelAssetPath: modelSource.url,
               delegate: 'CPU'
             },
             runningMode: 'IMAGE',
@@ -100,7 +138,7 @@ async function getLandmarker(onStatus) {
             outputFaceBlendshapes: false,
             outputFacialTransformationMatrixes: false
           }),
-          15000,
+          20000,
           '载入人脸模型'
         );
         return detector;
@@ -170,21 +208,29 @@ export function buildLandmarksFromManualAnchors(anchors) {
   const noseTipY = byId.noseBase.y - faceH * 0.04;
   const upperLipY = byId.noseBase.y + (mouthY - byId.noseBase.y) * 0.42;
 
-  const browOuterL = { x: byId.leftBrowPeak.x - faceW * 0.12, y: byId.leftBrowPeak.y + faceH * 0.02, z: 0 };
-  const browInnerL = { x: byId.browCenter.x - faceW * 0.08, y: byId.browCenter.y + faceH * 0.005, z: 0 };
-  const browInnerR = { x: byId.browCenter.x + faceW * 0.08, y: byId.browCenter.y + faceH * 0.005, z: 0 };
-  const browOuterR = { x: byId.rightBrowPeak.x + faceW * 0.12, y: byId.rightBrowPeak.y + faceH * 0.02, z: 0 };
+  const browY = (byId.leftBrowPeak.y + byId.rightBrowPeak.y) / 2;
+  const browToEyeSpan = Math.max(0.02, eyeY - browY);
+  const browSpanL = Math.max(0.04, byId.browCenter.x - byId.leftBrowPeak.x);
+  const browSpanR = Math.max(0.04, byId.rightBrowPeak.x - byId.browCenter.x);
 
-  const lEyeInner = { x: byId.leftEyeOuter.x + eyeSpan * 0.29, y: byId.leftEyeOuter.y + faceH * 0.006, z: 0 };
-  const rEyeInner = { x: byId.rightEyeOuter.x - eyeSpan * 0.29, y: byId.rightEyeOuter.y + faceH * 0.006, z: 0 };
-  const eyeHalfH = eyeSpan * 0.095;
+  const browOuterL = { x: byId.leftBrowPeak.x - browSpanL * 0.72, y: byId.leftBrowPeak.y + browToEyeSpan * 0.35, z: 0 };
+  const browInnerL = { x: byId.browCenter.x - Math.max(0.012, browSpanL * 0.36), y: byId.browCenter.y + browToEyeSpan * 0.08, z: 0 };
+  const browInnerR = { x: byId.browCenter.x + Math.max(0.012, browSpanR * 0.36), y: byId.browCenter.y + browToEyeSpan * 0.08, z: 0 };
+  const browOuterR = { x: byId.rightBrowPeak.x + browSpanR * 0.72, y: byId.rightBrowPeak.y + browToEyeSpan * 0.35, z: 0 };
 
-  const foreheadLeft = { x: byId.cheekLeft.x + faceW * 0.08, y: byId.hairline.y + faceH * 0.14, z: 0 };
-  const foreheadRight = { x: byId.cheekRight.x - faceW * 0.08, y: byId.hairline.y + faceH * 0.14, z: 0 };
-  const jawLeft = { x: byId.cheekLeft.x + faceW * 0.1, y: byId.chin.y - faceH * 0.12, z: 0 };
-  const jawRight = { x: byId.cheekRight.x - faceW * 0.1, y: byId.chin.y - faceH * 0.12, z: 0 };
-  const chinLeft = { x: cx - faceW * 0.24, y: byId.chin.y - faceH * 0.03, z: 0 };
-  const chinRight = { x: cx + faceW * 0.24, y: byId.chin.y - faceH * 0.03, z: 0 };
+  const lEyeInner = { x: byId.leftEyeOuter.x + eyeSpan * 0.31, y: byId.leftEyeOuter.y + faceH * 0.004, z: 0 };
+  const rEyeInner = { x: byId.rightEyeOuter.x - eyeSpan * 0.31, y: byId.rightEyeOuter.y + faceH * 0.004, z: 0 };
+  const eyeHalfH = clamp(browToEyeSpan * 0.28, eyeSpan * 0.042, eyeSpan * 0.072);
+
+  const cheekSpanL = Math.max(0.05, cx - byId.cheekLeft.x);
+  const cheekSpanR = Math.max(0.05, byId.cheekRight.x - cx);
+  const foreheadLeft = { x: byId.cheekLeft.x + cheekSpanL * 0.16, y: byId.hairline.y + faceH * 0.14, z: 0 };
+  const foreheadRight = { x: byId.cheekRight.x - cheekSpanR * 0.16, y: byId.hairline.y + faceH * 0.14, z: 0 };
+  const jawLeft = { x: byId.cheekLeft.x + cheekSpanL * 0.22, y: byId.chin.y - faceH * 0.12, z: 0 };
+  const jawRight = { x: byId.cheekRight.x - cheekSpanR * 0.22, y: byId.chin.y - faceH * 0.12, z: 0 };
+  const chinHalfW = clamp(mouthW * 1.05, faceW * 0.14, faceW * 0.28);
+  const chinLeft = { x: cx - chinHalfW, y: byId.chin.y - faceH * 0.03, z: 0 };
+  const chinRight = { x: cx + chinHalfW, y: byId.chin.y - faceH * 0.03, z: 0 };
 
   const contour = [
     byId.hairline,

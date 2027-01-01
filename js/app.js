@@ -441,7 +441,10 @@ function enterCalibrateView(isManual) {
   els.toggleManualModeBtn.textContent = isManual ? '返回三停基准线' : '切换手动 12 点定位';
 
   const metrics = computeFaceMetrics(state.landmarks, state.calibration, state.imageAspect);
-  if (metrics.pose.warnings.length > 0 && !isManual) {
+  if (isManual) {
+    els.poseNotice.textContent = '当前为手动 12 点定位，请先拖动金色圆点对齐五官，再点「确认解相」生成专属分析。';
+    els.poseNotice.classList.remove('hidden');
+  } else if (metrics.pose.warnings.length > 0) {
     els.poseNotice.textContent = metrics.pose.warnings.join(' ');
     els.poseNotice.classList.remove('hidden');
   } else {
@@ -903,19 +906,19 @@ function renderReportContent() {
   const r = m.ratios;
   const rows = [
     ['三停比例', `${upperPct}% / ${middlePct}% / ${lowerPct}%`, report.thirdsInsight.pattern],
-    ['面长颧宽比', r.faceAspect.toFixed(2), r.faceAspect >= 1.28 ? '偏修长' : r.faceAspect <= 1.12 ? '偏圆阔' : '均衡'],
-    ['额宽 / 颧宽', r.foreheadRatio.toFixed(2), r.foreheadRatio >= 0.88 ? '上庭开阔' : '线条收敛'],
-    ['下颌 / 颧宽', r.jawRatio.toFixed(2), r.jawRatio >= 0.85 ? '骨力支撑强' : r.jawRatio <= 0.75 ? '清秀收拢' : '过渡匀称'],
-    ['地阁 / 颧宽', r.chinRatio.toFixed(2), r.chinRatio >= 0.56 ? '下停敦实' : '灵巧收尖'],
-    ['印堂 / 眼宽', r.yintangRatio.toFixed(2), r.yintangRatio >= 1.15 ? '开阔舒展' : r.yintangRatio <= 0.92 ? '紧凑专注' : '适中'],
-    ['眉眼间距比', r.browEyeRatio.toFixed(2), r.browEyeRatio >= 0.92 ? '克制疏朗' : r.browEyeRatio <= 0.68 ? '直接紧密' : '协调'],
+    ['面长颧宽比', r.faceAspect.toFixed(2), r.faceAspect >= 1.48 ? '偏修长' : r.faceAspect <= 1.32 ? '偏圆阔' : '均衡'],
+    ['额宽 / 颧宽', r.foreheadRatio.toFixed(2), r.foreheadRatio >= 0.85 ? '上庭开阔' : r.foreheadRatio <= 0.78 ? '线条收敛' : '适中'],
+    ['下颌 / 颧宽', r.jawRatio.toFixed(2), r.jawRatio >= 0.83 ? '骨力支撑强' : r.jawRatio <= 0.75 ? '清秀收拢' : '过渡匀称'],
+    ['地阁 / 颧宽', r.chinRatio.toFixed(2), r.chinRatio >= 0.42 ? '下停敦实' : r.chinRatio <= 0.34 ? '灵巧收尖' : '适中'],
+    ['印堂 / 眼宽', r.yintangRatio.toFixed(2), r.yintangRatio >= 1.12 ? '开阔舒展' : r.yintangRatio <= 0.88 ? '紧凑专注' : '适中'],
+    ['眉眼间距比', r.browEyeRatio.toFixed(2), r.browEyeRatio >= 0.64 ? '克制疏朗' : r.browEyeRatio <= 0.48 ? '直接紧密' : '协调'],
     ['眉势倾角', `${r.browTiltDeg.toFixed(1)}°`, r.browTiltDeg >= 5 ? '上扬' : r.browTiltDeg <= -3 ? '柔和微垂' : '平缓'],
-    ['眼裂高宽比', r.eyeOpenness.toFixed(2), r.eyeOpenness >= 0.36 ? '圆润敏锐' : r.eyeOpenness <= 0.27 ? '修长沉静' : '匀衡'],
-    ['眼尾仰角', `${r.eyeTiltDeg.toFixed(1)}°`, r.eyeTiltDeg >= 4 ? '略上扬' : r.eyeTiltDeg <= -3 ? '略下垂' : '平和'],
+    ['眼裂高宽比', r.eyeOpenness.toFixed(2), r.eyeOpenness >= 0.38 ? '圆润敏锐' : r.eyeOpenness <= 0.29 ? '修长沉静' : '匀衡'],
+    ['眼尾仰角', `${r.eyeTiltDeg.toFixed(1)}°`, r.eyeTiltDeg >= 4 ? '略上扬' : r.eyeTiltDeg <= -2 ? '略下垂' : '平和'],
     ['鼻长占比', r.noseLenRatio.toFixed(2), r.noseLenRatio >= 0.33 ? '清直有主见' : '灵动协调'],
-    ['鼻翼 / 眼宽', r.noseWingRatio.toFixed(2), r.noseWingRatio >= 1.12 ? '扎实务实' : r.noseWingRatio <= 0.92 ? '秀气内敛' : '匀称'],
+    ['鼻翼 / 眼宽', r.noseWingRatio.toFixed(2), r.noseWingRatio >= 1.24 ? '扎实务实' : r.noseWingRatio <= 1.04 ? '秀气内敛' : '匀称'],
     ['口宽 / 颧宽', r.mouthWidthRatio.toFixed(2), r.mouthWidthRatio >= 0.42 ? '外放爽朗' : '内敛含蓄'],
-    ['唇厚比', r.lipThickness.toFixed(2), r.lipThickness >= 0.72 ? '丰润重情' : r.lipThickness <= 0.48 ? '利落慎言' : '适中'],
+    ['唇厚比', r.lipThickness.toFixed(2), r.lipThickness >= 0.64 ? '丰润重情' : r.lipThickness <= 0.47 ? '利落慎言' : '适中'],
     ['上下唇比', r.lipBalance.toFixed(2), r.lipBalance >= 0.95 ? '偏重给予' : '偏重感受'],
     ['嘴角自然势', r.mouthCornerTilt.toFixed(2), r.mouthCornerTilt >= 0.06 ? '天然微扬' : r.mouthCornerTilt <= -0.05 ? '偏平清冷' : '平静'],
     ['人中占比', r.philtrumRatio.toFixed(2), '相对下停高度'],

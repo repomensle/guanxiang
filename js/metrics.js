@@ -143,74 +143,69 @@ function normalizePose(landmarks, imageAspect = 1) {
 }
 
 /**
- * 计算五行连续权重（金、木、水、火、土），严格归一化总和为 100
+ * 零偏置 Z-Score + Softmax 五行连续权重（以真实 MediaPipe 478 点人脸中位数为基准）
  */
-function computeWuxingScores(ratios) {
+function computeWuxingScores(ratios, thirds) {
   const {
-    faceAspect,     // 面长 / 颧宽
-    foreheadRatio,  // 额宽 / 颧宽
-    jawRatio,       // 下颌宽 / 颧宽
-    chinRatio,      // 地阁宽 / 颧宽
-    noseWingRatio,  // 鼻翼 / 眼宽
-    eyeOpenness,    // 眼裂高 / 眼宽
-    lipThickness    // 唇厚 / 眼宽
+    faceAspect,     // 面长 / 颧宽（真实均值约 1.40）
+    foreheadRatio,  // 额宽 / 颧宽（真实均值约 0.82）
+    jawRatio,       // 下颌宽 / 颧宽（真实均值约 0.79）
+    chinRatio,      // 地阁宽 / 颧宽（真实均值约 0.38）
+    noseWingRatio,  // 鼻翼 / 眼宽（真实均值约 1.15）
+    eyeOpenness,    // 眼裂高 / 眼宽（真实均值约 0.34）
+    eyeTiltDeg,     // 眼尾仰角（真实均值约 2.0°）
+    lipThickness    // 唇厚 / 眼宽（真实均值约 0.56）
   } = ratios;
 
-  // 平滑打分核
-  const bell = (val, target, width) => {
-    const d = (val - target) / width;
-    return Math.exp(-0.5 * d * d);
-  };
+  const z = (val, mean, std) => clamp((val - mean) / std, -2.5, 2.5);
 
-  // 金：方阔明朗、轮廓利落、下颌与额宽均衡
-  const metal =
-    0.35 +
-    bell(faceAspect, 1.18, 0.16) * 0.8 +
-    bell(jawRatio, 0.84, 0.11) * 0.75 +
-    bell(foreheadRatio, 0.86, 0.11) * 0.55;
+  const zLong = z(faceAspect, 1.40, 0.10);
+  const zForehead = z(foreheadRatio, 0.82, 0.05);
+  const zJaw = z(jawRatio, 0.79, 0.06);
+  const zChin = z(chinRatio, 0.38, 0.05);
+  const zEyeOpen = z(eyeOpenness, 0.34, 0.06);
+  const zEyeTilt = z(eyeTiltDeg, 2.0, 4.0);
+  const zLip = z(lipThickness, 0.56, 0.10);
+  const zNose = z(noseWingRatio, 1.15, 0.14);
+  const zUpper = z(thirds.upperPct, 33.3, 3.5);
+  const zLower = z(thirds.lowerPct, 33.3, 3.5);
 
-  // 木：偏修长、额高庭清、骨感舒展
-  const wood =
-    0.3 +
-    clamp((faceAspect - 1.12) / 0.28, 0, 1.2) * 0.95 +
-    bell(foreheadRatio, 0.82, 0.13) * 0.45 +
-    clamp((0.8 - jawRatio) / 0.18, 0, 1) * 0.45;
-
-  // 水：圆润丰盈、唇眼柔和、轮廓过渡缓
-  const water =
-    0.3 +
-    clamp((1.22 - faceAspect) / 0.25, 0, 1.15) * 0.7 +
-    clamp((lipThickness - 0.52) / 0.35, 0, 1) * 0.55 +
-    clamp((eyeOpenness - 0.30) / 0.18, 0, 1) * 0.5 +
-    bell(chinRatio, 0.52, 0.12) * 0.4;
-
-  // 火：颧骨明晰、上宽下收、眼神锐利倾向
-  const fire =
-    0.28 +
-    clamp((foreheadRatio - jawRatio) / 0.24, 0, 1.2) * 0.85 +
-    clamp((0.68 - chinRatio) / 0.22, 0, 1.1) * 0.7 +
-    bell(faceAspect, 1.28, 0.18) * 0.35;
-
-  // 土：敦厚稳重、下停与地阁扎实、鼻翼厚实
-  const earth =
-    0.3 +
-    clamp((jawRatio - 0.76) / 0.18, 0, 1.15) * 0.8 +
-    clamp((chinRatio - 0.46) / 0.22, 0, 1.05) * 0.7 +
-    clamp((noseWingRatio - 0.95) / 0.35, 0, 1) * 0.45 +
-    bell(faceAspect, 1.14, 0.18) * 0.3;
-
+  // 五行零均值线性得分：均等分布，避免任何单一五行霸榜
   const rawList = [
-    { key: 'metal', label: '金', score: metal },
-    { key: 'wood', label: '木', score: wood },
-    { key: 'water', label: '水', score: water },
-    { key: 'fire', label: '火', score: fire },
-    { key: 'earth', label: '土', score: earth }
+    {
+      key: 'metal',
+      label: '金',
+      raw: 0.85 * zJaw + 0.55 * zForehead - 0.45 * zLip - 0.35 * zEyeOpen - 0.30 * Math.abs(zLong)
+    },
+    {
+      key: 'wood',
+      label: '木',
+      raw: 1.15 * zLong + 0.65 * zUpper - 0.55 * zJaw - 0.35 * zNose
+    },
+    {
+      key: 'water',
+      label: '水',
+      raw: -0.95 * zLong + 0.85 * zLip + 0.75 * zEyeOpen - 0.40 * zEyeTilt - 0.30 * zJaw
+    },
+    {
+      key: 'fire',
+      label: '火',
+      raw: 0.75 * (zForehead - zJaw) - 0.90 * zChin + 0.75 * zEyeTilt + 0.35 * zLong
+    },
+    {
+      key: 'earth',
+      label: '土',
+      raw: 0.85 * zChin + 0.75 * zJaw + 0.75 * zLower + 0.70 * zNose - 0.45 * zLong
+    }
   ];
 
-  const sum = rawList.reduce((acc, item) => acc + item.score, 0) || 1;
-  const exact = rawList.map((item) => (item.score / sum) * 100);
+  // Softmax 放大差异（温度 0.8），输出整数百分比恒为 100
+  const maxRaw = Math.max(...rawList.map((i) => i.raw));
+  const exps = rawList.map((i) => Math.exp((i.raw - maxRaw) / 0.8));
+  const sum = exps.reduce((acc, v) => acc + v, 0) || 1;
+  const exact = exps.map((v) => (v / sum) * 100);
   const rounded = exact.map((v) => Math.floor(v));
-  let remainder = 100 - rounded.reduce((acc, v) => acc + v, 0);
+  const remainder = 100 - rounded.reduce((acc, v) => acc + v, 0);
 
   const order = exact
     .map((v, i) => ({ i, frac: v - Math.floor(v) }))
@@ -292,8 +287,9 @@ export function computeFaceMetrics(landmarks, calibrationInput, imageAspect = 1)
   const rightEyeH = Math.max(0.002, Math.abs(p.rightEyeBottom.y - p.rightEyeTop.y));
   const eyeOpenness = ((leftEyeH / leftEyeW) + (rightEyeH / rightEyeW)) / 2;
 
-  const interEyeDist = dist(p.leftEyeInner, p.rightEyeInner);
-  const yintangRatio = interEyeDist / avgEyeW;
+  // 真实印堂宽（双眉内端 107-336 距离 / 平均眼宽）
+  const yintangDist = dist(p.leftBrowInner, p.rightBrowInner);
+  const yintangRatio = yintangDist / avgEyeW;
 
   // 眼尾仰角（外眼角相对内眼角向上翘为正）
   const leftEyeTilt = (Math.atan2(p.leftEyeInner.y - p.leftEyeOuter.y, p.leftEyeInner.x - p.leftEyeOuter.x) * 180) / Math.PI;
@@ -365,16 +361,20 @@ export function computeFaceMetrics(landmarks, calibrationInput, imageAspect = 1)
     Math.abs(jawWidthDiff) * 90;
   const asymmetryScore = clamp(Math.round(rawAsym), 2, 96);
 
-  // 五行连续分布
-  const wuxing = computeWuxingScores({
-    faceAspect,
-    foreheadRatio,
-    jawRatio,
-    chinRatio,
-    noseWingRatio,
-    eyeOpenness,
-    lipThickness
-  });
+  // 五行连续分布（零偏置 Z-Score + Softmax）
+  const wuxing = computeWuxingScores(
+    {
+      faceAspect,
+      foreheadRatio,
+      jawRatio,
+      chinRatio,
+      noseWingRatio,
+      eyeOpenness,
+      eyeTiltDeg,
+      lipThickness
+    },
+    thirds
+  );
 
   const sortedWx = [...wuxing].sort((a, b) => b.pct - a.pct);
 
