@@ -59,6 +59,7 @@ const state = {
   oracleOffset: 0,
   grabOffsetX: 0,
   grabOffsetY: 0,
+  loadSessionId: 0,
   qwenSettings: loadQwenSettings()
 };
 
@@ -333,6 +334,29 @@ function populateSettingsForm() {
   els.qwenApiKeyInput.value = s.apiKey || '';
 }
 
+function goHome() {
+  state.loadSessionId += 1;
+  activeSettleCancel?.();
+  activeSettleCancel = null;
+  state.activeDragKey = null;
+  state.grabOffsetX = 0;
+  state.grabOffsetY = 0;
+
+  document.querySelectorAll('.sheet-dialog[open]').forEach((dialog) => {
+    dialog.close();
+  });
+  document.documentElement.classList.remove('dialog-open');
+
+  if (state.view === 'upload') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  switchView('upload');
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  els.siteHeader.classList.remove('is-scrolled');
+}
+
 async function handleFileSelected(file) {
   if (!file) return;
   if (!file.type.startsWith('image/')) {
@@ -340,6 +364,7 @@ async function handleFileSelected(file) {
     return;
   }
 
+  const sessionId = ++state.loadSessionId;
   state.aiInsight = null;
   state.selectedPalaceId = null;
   state.manualMode = false;
@@ -349,23 +374,26 @@ async function handleFileSelected(file) {
   els.skipToManualBtn.classList.add('hidden');
 
   let skipTimer = setTimeout(() => {
-    if (state.view === 'loading') {
+    if (sessionId === state.loadSessionId && state.view === 'loading') {
       els.skipToManualBtn.classList.remove('hidden');
     }
   }, 4200);
 
   try {
     const normalized = await loadAndNormalizeImage(file, 1440);
+    if (sessionId !== state.loadSessionId) return;
     state.image = normalized.image;
     state.imageAspect = normalized.aspect;
 
     els.loadingTitle.textContent = '正在定位星盘关键点';
     const landmarks = await detectFaceLandmarks(state.image, (status) => {
-      if (state.view === 'loading') els.loadingStatus.textContent = status;
+      if (sessionId === state.loadSessionId && state.view === 'loading') {
+        els.loadingStatus.textContent = status;
+      }
     });
     clearTimeout(skipTimer);
 
-    if (state.view !== 'loading') return; // 用户已跳过至手动模式
+    if (sessionId !== state.loadSessionId || state.view !== 'loading') return;
 
     state.landmarks = landmarks;
     state.defaultCalibration = estimateDefaultCalibration(landmarks);
@@ -373,6 +401,7 @@ async function handleFileSelected(file) {
     enterCalibrateView(false);
   } catch (err) {
     clearTimeout(skipTimer);
+    if (sessionId !== state.loadSessionId) return;
     if (!state.image) {
       showToast(err.message || '图片读取失败');
       switchView('upload');
@@ -1074,9 +1103,7 @@ function bindEvents() {
     applyTheme(state.theme === 'dark' ? 'light' : 'dark');
   });
 
-  els.brandHomeBtn.addEventListener('click', () => {
-    switchView('upload');
-  });
+  els.brandHomeBtn.addEventListener('click', goHome);
 
   els.settingsOpenBtn.addEventListener('click', () => {
     populateSettingsForm();

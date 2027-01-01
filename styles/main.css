@@ -152,7 +152,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 30;
-  height: var(--header-height);
+  min-height: calc(var(--header-height) + env(safe-area-inset-top, 0px));
   padding-top: env(safe-area-inset-top, 0px);
   background: transparent;
   border-bottom: 1px solid transparent;
@@ -168,7 +168,7 @@ body {
 
 .header-inner {
   max-width: 1120px;
-  height: 100%;
+  height: var(--header-height);
   margin: 0 auto;
   padding: 0 20px;
   display: flex;
@@ -181,9 +181,10 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 9px;
+  min-height: 44px;
   border: 0;
   background: transparent;
-  padding: 6px 2px;
+  padding: 6px 12px 6px 2px;
   color: var(--text);
   cursor: pointer;
   touch-action: manipulation;
