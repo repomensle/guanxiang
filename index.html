@@ -67,17 +67,20 @@
     <!-- 阶段 1：上传与本地星盘入口 -->
     <section class="view-section view-upload" id="uploadView" aria-labelledby="uploadHeading">
       <div class="upload-layout">
-        <h1 id="uploadHeading" class="display-title">照见表象与隐性人格</h1>
+        <div class="upload-hero-text">
+          <h1 id="uploadHeading" class="display-title">观形察神</h1>
+          <p class="upload-motto">相由心生，见微知著</p>
+        </div>
 
         <div class="upload-stage" id="dropZone" role="region" aria-label="照片上传区">
           <svg class="stage-reticle" viewBox="0 0 320 320" fill="none" aria-hidden="true">
-            <circle cx="160" cy="160" r="142" stroke="currentColor" stroke-width="0.9" opacity="0.34"/>
-            <circle cx="160" cy="160" r="118" stroke="currentColor" stroke-width="0.9" stroke-dasharray="2 7" opacity="0.45"/>
-            <ellipse cx="160" cy="162" rx="68" ry="88" stroke="currentColor" stroke-width="1.1" opacity="0.62"/>
-            <line x1="160" y1="22" x2="160" y2="298" stroke="currentColor" stroke-width="0.8" opacity="0.3"/>
-            <line x1="60" y1="112" x2="260" y2="112" stroke="currentColor" stroke-width="0.8" opacity="0.26"/>
-            <line x1="60" y1="176" x2="260" y2="176" stroke="currentColor" stroke-width="0.8" opacity="0.26"/>
-            <line x1="60" y1="242" x2="260" y2="242" stroke="currentColor" stroke-width="0.8" opacity="0.26"/>
+            <circle cx="160" cy="160" r="142" stroke="currentColor" stroke-width="0.85" opacity="0.32"/>
+            <circle cx="160" cy="160" r="118" stroke="currentColor" stroke-width="0.85" stroke-dasharray="2 7" opacity="0.46"/>
+            <ellipse cx="160" cy="162" rx="68" ry="88" stroke="currentColor" stroke-width="1.05" opacity="0.64"/>
+            <line x1="160" y1="22" x2="160" y2="298" stroke="currentColor" stroke-width="0.75" opacity="0.28"/>
+            <line x1="60" y1="112" x2="260" y2="112" stroke="currentColor" stroke-width="0.75" opacity="0.24"/>
+            <line x1="60" y1="176" x2="260" y2="176" stroke="currentColor" stroke-width="0.75" opacity="0.24"/>
+            <line x1="60" y1="242" x2="260" y2="242" stroke="currentColor" stroke-width="0.75" opacity="0.24"/>
             <circle cx="160" cy="74" r="2.8" fill="currentColor" opacity="0.9"/>
             <circle cx="160" cy="112" r="2.2" fill="currentColor" opacity="0.8"/>
             <circle cx="160" cy="176" r="2.2" fill="currentColor" opacity="0.8"/>
@@ -94,6 +97,15 @@
             <input type="file" id="cameraInput" accept="image/*" capture="user" class="sr-only">
           </div>
         </div>
+
+        <article class="oracle-card home-oracle" id="homeOracleCard" role="button" tabindex="0" aria-label="今日相谶，点击切换一则古谶语">
+          <div class="oracle-head">
+            <span class="oracle-label">今日相谶</span>
+            <span class="oracle-hint">轻触换一签</span>
+          </div>
+          <div class="oracle-lines" id="homeOracleLines"></div>
+          <p class="oracle-note" id="homeOracleNote"></p>
+        </article>
 
         <p class="upload-footnote">正脸自然光 · 照片仅本地处理</p>
       </div>
@@ -176,6 +188,7 @@
           </div>
 
           <div class="segmented-bar" role="tablist" aria-label="星盘叠加图层" id="layerTabs">
+            <span class="seg-indicator" aria-hidden="true"></span>
             <button type="button" role="tab" class="seg-btn active" aria-selected="true" data-layer="thirds">三停标尺</button>
             <button type="button" role="tab" class="seg-btn" aria-selected="false" data-layer="palaces">五官宫位</button>
             <button type="button" role="tab" class="seg-btn" aria-selected="false" data-layer="symmetry">对称轴</button>
@@ -198,37 +211,25 @@
 
         <!-- 右侧（手机下方）：结构化人格解码报告 -->
         <div class="panel-column report-content-col">
-          <!-- 核心总览 -->
-          <div class="report-block report-overview">
+          <!-- 最上层：直白总结核心画像 -->
+          <div class="report-block report-overview" id="reportOverviewCard">
             <div class="overview-topline">
               <h2 id="archetypeHeading" class="archetype-title">金水相成 · 清明共情者</h2>
               <span class="report-source" id="reportSourceText">本地测绘</span>
             </div>
             <p class="verdict-copy" id="verdictCopy"></p>
-
-            <!-- 五行能量分布 -->
-            <div class="wuxing-section" aria-label="五行面型能量分布">
-              <div class="block-subhead">
-                <span>五行面型分布</span>
-                <span class="tabular-meta" id="dominantElementsText"></span>
-              </div>
-              <div class="wuxing-bars" id="wuxingBars"></div>
-            </div>
-
-            <!-- 三停能量刻度 -->
-            <div class="thirds-section" aria-label="三停比例与能量倾向">
-              <div class="block-subhead">
-                <span>三停结构权重</span>
-                <span class="tabular-meta" id="thirdsPatternText"></span>
-              </div>
-              <div class="thirds-track" id="thirdsTrack" aria-hidden="true">
-                <div class="thirds-seg thirds-upper" id="thirdsBarUpper"></div>
-                <div class="thirds-seg thirds-middle" id="thirdsBarMiddle"></div>
-                <div class="thirds-seg thirds-lower" id="thirdsBarLower"></div>
-              </div>
-              <div class="thirds-legend" id="thirdsLegend"></div>
-            </div>
+            <div class="plain-summary-list" id="plainSummaryList" aria-label="核心性格总结"></div>
           </div>
+
+          <!-- 第二层：命盘古谶语卡片 -->
+          <section class="report-block oracle-card report-oracle" id="reportOracleCard" aria-label="命盘古谶语">
+            <div class="oracle-head">
+              <span class="oracle-label">命盘古谶</span>
+              <span class="oracle-hint" id="reportOracleSource">依形定谶</span>
+            </div>
+            <div class="oracle-lines" id="reportOracleLines"></div>
+            <p class="oracle-note" id="reportOracleNote"></p>
+          </section>
 
           <!-- AI 深度观神融合区（导入 Gemini 或千问返回后显示） -->
           <div class="report-block ai-insight-block hidden" id="aiInsightBlock">
@@ -254,12 +255,14 @@
             </div>
           </div>
 
-          <!-- 报告分栏：表里反差 / 五官宫位 / 量化数据 -->
+          <!-- 报告分栏：表里反差 / 五官宫位 / 五行三停 / 测绘数据 -->
           <div class="report-block report-tabs-block">
-            <div class="underline-tabs" role="tablist" aria-label="解读详情切换" id="reportDetailTabs">
-              <button type="button" role="tab" class="u-tab active" aria-selected="true" data-tab="contrast">表里反差</button>
-              <button type="button" role="tab" class="u-tab" aria-selected="false" data-tab="palaces">五官宫位</button>
-              <button type="button" role="tab" class="u-tab" aria-selected="false" data-tab="metrics">测绘数据</button>
+            <div class="segmented-bar pill-detail-tabs" role="tablist" aria-label="解读详情切换" id="reportDetailTabs">
+              <span class="seg-indicator" aria-hidden="true"></span>
+              <button type="button" role="tab" class="seg-btn active" aria-selected="true" data-tab="contrast">表里反差</button>
+              <button type="button" role="tab" class="seg-btn" aria-selected="false" data-tab="palaces">五官宫位</button>
+              <button type="button" role="tab" class="seg-btn" aria-selected="false" data-tab="wuxing">五行三停</button>
+              <button type="button" role="tab" class="seg-btn" aria-selected="false" data-tab="metrics">测绘数据</button>
             </div>
 
             <div class="tab-panel" id="tabContrast" role="tabpanel">
@@ -268,6 +271,31 @@
 
             <div class="tab-panel hidden" id="tabPalaces" role="tabpanel">
               <div class="palace-list" id="palaceList"></div>
+            </div>
+
+            <div class="tab-panel hidden" id="tabWuxing" role="tabpanel">
+              <div class="wuxing-panel-stack">
+                <div class="wuxing-section" aria-label="五行面型能量分布">
+                  <div class="block-subhead">
+                    <span>五行面型分布</span>
+                    <span class="tabular-meta" id="dominantElementsText"></span>
+                  </div>
+                  <div class="wuxing-bars" id="wuxingBars"></div>
+                </div>
+                <div class="thirds-section" aria-label="三停比例与能量倾向">
+                  <div class="block-subhead">
+                    <span>三停结构权重</span>
+                    <span class="tabular-meta" id="thirdsPatternText"></span>
+                  </div>
+                  <div class="thirds-track" id="thirdsTrack" aria-hidden="true">
+                    <div class="thirds-seg thirds-upper" id="thirdsBarUpper"></div>
+                    <div class="thirds-seg thirds-middle" id="thirdsBarMiddle"></div>
+                    <div class="thirds-seg thirds-lower" id="thirdsBarLower"></div>
+                  </div>
+                  <div class="thirds-legend" id="thirdsLegend"></div>
+                  <p class="muted-copy" id="thirdsSummaryCopy"></p>
+                </div>
+              </div>
             </div>
 
             <div class="tab-panel hidden" id="tabMetrics" role="tabpanel">
@@ -286,6 +314,7 @@
   <!-- 弹窗：Gemini 导出双联图与 Prompt -->
   <dialog class="sheet-dialog" id="geminiExportDialog" aria-labelledby="geminiExportTitle">
     <div class="dialog-inner">
+      <div class="sheet-grabber-wrap" aria-hidden="true"><span class="sheet-grabber"></span></div>
       <div class="dialog-header">
         <h2 id="geminiExportTitle" class="section-heading">导出给 Gemini 深度观神</h2>
         <button type="button" class="dialog-close" data-close-dialog="geminiExportDialog" aria-label="关闭弹窗">关闭</button>
@@ -310,6 +339,7 @@
   <!-- 弹窗：回填 Gemini 解读 -->
   <dialog class="sheet-dialog" id="geminiImportDialog" aria-labelledby="geminiImportTitle">
     <div class="dialog-inner">
+      <div class="sheet-grabber-wrap" aria-hidden="true"><span class="sheet-grabber"></span></div>
       <div class="dialog-header">
         <h2 id="geminiImportTitle" class="section-heading">回填 Gemini 解读</h2>
         <button type="button" class="dialog-close" data-close-dialog="geminiImportDialog" aria-label="关闭弹窗">关闭</button>
@@ -327,6 +357,7 @@
   <!-- 弹窗：千问视觉模型 API 设置 -->
   <dialog class="sheet-dialog" id="settingsDialog" aria-labelledby="settingsTitle">
     <div class="dialog-inner">
+      <div class="sheet-grabber-wrap" aria-hidden="true"><span class="sheet-grabber"></span></div>
       <div class="dialog-header">
         <h2 id="settingsTitle" class="section-heading">千问视觉模型设置</h2>
         <button type="button" class="dialog-close" data-close-dialog="settingsDialog" aria-label="关闭弹窗">关闭</button>
@@ -383,6 +414,7 @@
   <!-- 弹窗：长图预览与保存 -->
   <dialog class="sheet-dialog" id="cardPreviewDialog" aria-labelledby="cardPreviewTitle">
     <div class="dialog-inner">
+      <div class="sheet-grabber-wrap" aria-hidden="true"><span class="sheet-grabber"></span></div>
       <div class="dialog-header">
         <h2 id="cardPreviewTitle" class="section-heading">星盘人格长图</h2>
         <button type="button" class="dialog-close" data-close-dialog="cardPreviewDialog" aria-label="关闭弹窗">关闭</button>

@@ -6,7 +6,7 @@ import {
   computeThirdsPercentages,
   estimateDefaultCalibration
 } from './metrics.js';
-import { analyzePhysiognomy } from './physiognomy.js';
+import { analyzePhysiognomy, getDailyOracle } from './physiognomy.js';
 import {
   buildLandmarksFromManualAnchors,
   createDefaultManualAnchors,
@@ -56,14 +56,102 @@ const state = {
   dualObjectUrl: null,
   cardBlob: null,
   cardObjectUrl: null,
+  oracleOffset: 0,
+  grabOffsetX: 0,
+  grabOffsetY: 0,
   qwenSettings: loadQwenSettings()
 };
+
+const prefersReducedMotion = () =>
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+// Apple 物理工具函数：动量预测 & 橡皮筋阻尼 & 临界阻尼弹簧
+function projectMomentum(velocityPxPerSec, decelerationRate = 0.998) {
+  return (velocityPxPerSec / 1000) * decelerationRate / (1 - decelerationRate);
+}
+
+function rubberband(overshoot, dimension, constant = 0.45) {
+  return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
+}
+
+function createSpring(initialValue, onUpdate) {
+  let value = initialValue;
+  let velocity = 0;
+  let target = initialValue;
+  let rafId = null;
+  let lastTs = 0;
+
+  const stop = () => {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  };
+
+  const snap = (next) => {
+    stop();
+    value = next;
+    velocity = 0;
+    target = next;
+    onUpdate(value);
+  };
+
+  const animateTo = (nextTarget, options = {}) => {
+    const { damping = 1.0, response = 0.34, initialVelocity = null, onComplete = null } = options;
+    if (prefersReducedMotion()) {
+      snap(nextTarget);
+      onComplete?.();
+      return;
+    }
+    target = nextTarget;
+    if (initialVelocity !== null) {
+      velocity = initialVelocity;
+    }
+    const omega = (2 * Math.PI) / Math.max(0.12, response);
+    const stiffness = omega * omega;
+    const dampingCoeff = 2 * damping * omega;
+
+    const step = (ts) => {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.032, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      const accel = stiffness * (target - value) - dampingCoeff * velocity;
+      velocity += accel * dt;
+      value += velocity * dt;
+      onUpdate(value);
+
+      if (Math.abs(target - value) < 0.002 && Math.abs(velocity) < 0.01) {
+        value = target;
+        velocity = 0;
+        onUpdate(value);
+        rafId = null;
+        lastTs = 0;
+        onComplete?.();
+        return;
+      }
+      rafId = requestAnimationFrame(step);
+    };
+
+    if (rafId === null) {
+      lastTs = 0;
+      rafId = requestAnimationFrame(step);
+    }
+  };
+
+  return { snap, animateTo, stop, getValue: () => value, getVelocity: () => velocity };
+}
+
+const segSprings = new WeakMap();
+const settleSpring = createSpring(0, () => {});
+let activeSettleCancel = null;
 
 const els = {};
 let toastTimer = null;
 
 function cacheElements() {
   const ids = [
+    'siteHeader',
     'themeColorMeta',
     'brandHomeBtn',
     'themeToggleBtn',
@@ -77,6 +165,9 @@ function cacheElements() {
     'photoInput',
     'cameraInput',
     'cameraTriggerBtn',
+    'homeOracleCard',
+    'homeOracleLines',
+    'homeOracleNote',
     'loadingTitle',
     'loadingStatus',
     'skipToManualBtn',
@@ -102,6 +193,10 @@ function cacheElements() {
     'archetypeHeading',
     'reportSourceText',
     'verdictCopy',
+    'plainSummaryList',
+    'reportOracleSource',
+    'reportOracleLines',
+    'reportOracleNote',
     'dominantElementsText',
     'wuxingBars',
     'thirdsPatternText',
@@ -109,6 +204,7 @@ function cacheElements() {
     'thirdsBarMiddle',
     'thirdsBarLower',
     'thirdsLegend',
+    'thirdsSummaryCopy',
     'aiInsightBlock',
     'aiInsightHeading',
     'aiInsightBody',
@@ -121,6 +217,7 @@ function cacheElements() {
     'reportDetailTabs',
     'tabContrast',
     'tabPalaces',
+    'tabWuxing',
     'tabMetrics',
     'contrastStack',
     'palaceList',
@@ -342,15 +439,151 @@ function getCanvasPointerPos(canvas, event) {
   };
 }
 
+function formatOracleLinesHtml(lines) {
+  if (!lines || !lines.length) return '';
+  if (lines.length >= 4) {
+    return `<span class="oracle-pair">${escapeHtml(lines[0])}，${escapeHtml(lines[1])}</span><span class="oracle-pair">${escapeHtml(lines[2])}，${escapeHtml(lines[3])}</span>`;
+  }
+  return lines.map((line) => `<span class="oracle-pair">${escapeHtml(line)}</span>`).join('');
+}
+
+function renderHomeOracle(animate = false) {
+  const oracle = getDailyOracle(state.oracleOffset);
+  if (!animate || prefersReducedMotion()) {
+    els.homeOracleLines.innerHTML = formatOracleLinesHtml(oracle.verse);
+    els.homeOracleNote.textContent = oracle.note;
+    return;
+  }
+  els.homeOracleLines.classList.add('is-switching');
+  setTimeout(() => {
+    els.homeOracleLines.innerHTML = formatOracleLinesHtml(oracle.verse);
+    els.homeOracleNote.textContent = oracle.note;
+    els.homeOracleLines.classList.remove('is-switching');
+  }, 150);
+}
+
+function updateSegmentedIndicator(container, instant = false) {
+  if (!container) return;
+  const indicator = container.querySelector('.seg-indicator');
+  const buttons = [...container.querySelectorAll('.seg-btn')];
+  if (!indicator || !buttons.length) return;
+  const activeIdx = Math.max(0, buttons.findIndex((b) => b.classList.contains('active')));
+  const pctTarget = activeIdx * 100;
+
+  let spring = segSprings.get(container);
+  if (!spring) {
+    spring = createSpring(pctTarget, (val) => {
+      indicator.style.transform = `translate3d(${val}%, 0, 0)`;
+    });
+    segSprings.set(container, spring);
+  }
+  if (instant) {
+    spring.snap(pctTarget);
+  } else {
+    spring.animateTo(pctTarget, { damping: 0.92, response: 0.32 });
+  }
+}
+
+function bindSheetDragDismiss(dialog) {
+  const grabber = dialog.querySelector('.sheet-grabber-wrap');
+  const header = dialog.querySelector('.dialog-header');
+  const handles = [grabber, header].filter(Boolean);
+  if (!handles.length) return;
+
+  let dragging = false;
+  let startY = 0;
+  let currentY = 0;
+  let history = [];
+  const spring = createSpring(0, (y) => {
+    dialog.style.transform = `translate3d(0, ${y}px, 0)`;
+  });
+
+  const onStart = (e) => {
+    if (window.innerWidth > 480) return;
+    if (e.target.closest('button')) return;
+    dragging = true;
+    spring.stop();
+    startY = e.clientY - currentY;
+    history = [{ y: e.clientY, t: performance.now() }];
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const onMove = (e) => {
+    if (!dragging) return;
+    const rawDelta = e.clientY - startY;
+    const sheetH = dialog.getBoundingClientRect().height || 400;
+    currentY = rawDelta >= 0 ? rawDelta : -rubberband(-rawDelta, sheetH * 0.4, 0.35);
+    dialog.style.transform = `translate3d(0, ${currentY}px, 0)`;
+
+    const now = performance.now();
+    history.push({ y: e.clientY, t: now });
+    if (history.length > 5) history.shift();
+  };
+
+  const onEnd = () => {
+    if (!dragging) return;
+    dragging = false;
+    let vy = 0;
+    if (history.length >= 2) {
+      const first = history[0];
+      const last = history[history.length - 1];
+      const dt = Math.max(0.016, (last.t - first.t) / 1000);
+      vy = (last.y - first.y) / dt;
+    }
+    const projected = currentY + projectMomentum(vy, 0.996);
+    const sheetH = dialog.getBoundingClientRect().height || 420;
+    if (projected > sheetH * 0.36 || (vy > 680 && currentY > 24)) {
+      spring.animateTo(sheetH + 40, {
+        damping: 1.0,
+        response: 0.28,
+        initialVelocity: vy,
+        onComplete: () => {
+          currentY = 0;
+          dialog.style.transform = '';
+          dialog.close();
+        }
+      });
+    } else {
+      spring.animateTo(0, {
+        damping: 0.88,
+        response: 0.34,
+        initialVelocity: vy,
+        onComplete: () => {
+          currentY = 0;
+        }
+      });
+    }
+  };
+
+  for (const h of handles) {
+    h.addEventListener('pointerdown', onStart);
+    h.addEventListener('pointermove', onMove);
+    h.addEventListener('pointerup', onEnd);
+    h.addEventListener('pointercancel', onEnd);
+  }
+  dialog.addEventListener('close', () => {
+    spring.snap(0);
+    currentY = 0;
+    dialog.style.transform = '';
+  });
+}
+
 function bindCalibrateCanvasEvents() {
   const canvas = els.calibrateCanvas;
 
   canvas.addEventListener('pointerdown', (e) => {
     if (!state.calGeom || !state.image) return;
+    activeSettleCancel?.();
+    activeSettleCancel = null;
     const pos = getCanvasPointerPos(canvas, e);
+
     if (state.manualMode && state.manualAnchors) {
       const hitId = hitTestManualAnchor(pos.x, pos.y, state.manualAnchors, state.calGeom);
       if (hitId) {
+        const anchor = state.manualAnchors.find((a) => a.id === hitId);
+        const pt = state.calGeom.toCanvas(anchor);
+        state.grabOffsetX = pos.x - pt.x;
+        state.grabOffsetY = pos.y - pt.y;
         state.activeDragKey = hitId;
         canvas.setPointerCapture(e.pointerId);
         rerenderActiveCanvas();
@@ -358,6 +591,8 @@ function bindCalibrateCanvasEvents() {
     } else if (state.calibration) {
       const hitKey = hitTestThirdsLine(pos.y, state.calibration, state.calGeom);
       if (hitKey) {
+        const lineY = state.calGeom.offsetY + state.calibration[hitKey] * state.calGeom.drawH;
+        state.grabOffsetY = pos.y - lineY;
         state.activeDragKey = hitKey;
         canvas.setPointerCapture(e.pointerId);
         rerenderActiveCanvas();
@@ -368,13 +603,20 @@ function bindCalibrateCanvasEvents() {
   canvas.addEventListener('pointermove', (e) => {
     if (!state.activeDragKey || !state.calGeom) return;
     const pos = getCanvasPointerPos(canvas, e);
-    const norm = state.calGeom.fromCanvas(pos.x, pos.y);
+    const adjX = pos.x - state.grabOffsetX;
+    const adjY = pos.y - state.grabOffsetY;
+    const rawNorm = {
+      x: (adjX - state.calGeom.offsetX) / state.calGeom.drawW,
+      y: (adjY - state.calGeom.offsetY) / state.calGeom.drawH
+    };
 
     if (state.manualMode && state.manualAnchors) {
       const anchor = state.manualAnchors.find((a) => a.id === state.activeDragKey);
       if (anchor) {
-        anchor.x = norm.x;
-        anchor.y = norm.y;
+        const bx = clamp(rawNorm.x, 0.02, 0.98);
+        const by = clamp(rawNorm.y, 0.02, 0.98);
+        anchor.x = rawNorm.x === bx ? bx : bx + rubberband(rawNorm.x - bx, 0.14, 0.45);
+        anchor.y = rawNorm.y === by ? by : by + rubberband(rawNorm.y - by, 0.14, 0.45);
         state.landmarks = buildLandmarksFromManualAnchors(state.manualAnchors);
         const hAnchor = state.manualAnchors.find((a) => a.id === 'hairline');
         const bAnchor = state.manualAnchors.find((a) => a.id === 'browCenter');
@@ -392,15 +634,24 @@ function bindCalibrateCanvasEvents() {
     } else if (state.calibration) {
       const minGap = 0.045;
       const cal = state.calibration;
+      let minB = 0.015;
+      let maxB = 0.99;
       if (state.activeDragKey === 'hairlineY') {
-        cal.hairlineY = clamp(norm.y, 0.015, cal.browY - minGap);
+        maxB = cal.browY - minGap;
       } else if (state.activeDragKey === 'browY') {
-        cal.browY = clamp(norm.y, cal.hairlineY + minGap, cal.noseBaseY - minGap);
+        minB = cal.hairlineY + minGap;
+        maxB = cal.noseBaseY - minGap;
       } else if (state.activeDragKey === 'noseBaseY') {
-        cal.noseBaseY = clamp(norm.y, cal.browY + minGap, cal.chinY - minGap);
+        minB = cal.browY + minGap;
+        maxB = cal.chinY - minGap;
       } else if (state.activeDragKey === 'chinY') {
-        cal.chinY = clamp(norm.y, cal.noseBaseY + minGap, 0.99);
+        minB = cal.noseBaseY + minGap;
       }
+      const clampedY = clamp(rawNorm.y, minB, maxB);
+      cal[state.activeDragKey] =
+        rawNorm.y === clampedY
+          ? clampedY
+          : clampedY + rubberband(rawNorm.y - clampedY, 0.12, 0.42);
       updateCalibrateReadout();
       rerenderActiveCanvas();
     }
@@ -408,7 +659,35 @@ function bindCalibrateCanvasEvents() {
 
   const endDrag = () => {
     if (!state.activeDragKey) return;
+    const key = state.activeDragKey;
     state.activeDragKey = null;
+    state.grabOffsetX = 0;
+    state.grabOffsetY = 0;
+
+    // 超出边界时用临界阻尼弹簧回弹到合法区间
+    if (!state.manualMode && state.calibration) {
+      const minGap = 0.045;
+      const cal = state.calibration;
+      let minB = 0.015;
+      let maxB = 0.99;
+      if (key === 'hairlineY') maxB = cal.browY - minGap;
+      else if (key === 'browY') { minB = cal.hairlineY + minGap; maxB = cal.noseBaseY - minGap; }
+      else if (key === 'noseBaseY') { minB = cal.browY + minGap; maxB = cal.chinY - minGap; }
+      else if (key === 'chinY') minB = cal.noseBaseY + minGap;
+      const cur = cal[key];
+      const target = clamp(cur, minB, maxB);
+      if (Math.abs(cur - target) > 0.001) {
+        let live = cur;
+        const s = createSpring(live, (v) => {
+          cal[key] = v;
+          updateCalibrateReadout();
+          rerenderActiveCanvas();
+        });
+        activeSettleCancel = () => s.stop();
+        s.animateTo(target, { damping: 1.0, response: 0.3 });
+        return;
+      }
+    }
     rerenderActiveCanvas();
   };
   canvas.addEventListener('pointerup', endDrag);
@@ -438,8 +717,34 @@ function renderReportContent() {
     : m.source === 'manual'
     ? '手动星盘测绘'
     : '本地测绘';
-  els.verdictCopy.textContent = ai?.verdict || report.verdict;
+  els.verdictCopy.textContent = ai?.verdict || report.plainSummary || report.verdict;
+
+  // 最上层 3 条直白核心特征
+  const plainItems =
+    ai?.plainTraits?.length === 3
+      ? ai.plainTraits.map((txt, i) => ({
+          label: ['性格底色', '藏在背后', '处事节奏'][i],
+          text: txt
+        }))
+      : report.plainHighlights || [];
+  els.plainSummaryList.innerHTML = plainItems
+    .map(
+      (item) => `
+      <div class="plain-row">
+        <span class="plain-label">${escapeHtml(item.label)}</span>
+        <p class="plain-text">${escapeHtml(item.text)}</p>
+      </div>`
+    )
+    .join('');
+
+  // 第二层：命盘古谶卡
+  const oracleLines = ai?.oracleVerse?.length >= 4 ? ai.oracleVerse : report.oracle?.lines || [];
+  els.reportOracleSource.textContent = ai?.oracleVerse?.length >= 4 ? `${ai.provider || 'AI'}观神定谶` : '依形定谶';
+  els.reportOracleLines.innerHTML = formatOracleLinesHtml(oracleLines);
+  els.reportOracleNote.textContent = report.oracle?.note || report.elementHint;
+
   els.dominantElementsText.textContent = report.elementCombo;
+  els.thirdsSummaryCopy.textContent = report.thirdsInsight.summary;
 
   // 五行分布
   els.wuxingBars.innerHTML = m.wuxing
@@ -601,6 +906,10 @@ function renderReportContent() {
 
   updateFocusCallout();
   updateQwenStatusHint();
+  requestAnimationFrame(() => {
+    updateSegmentedIndicator(els.layerTabs, true);
+    updateSegmentedIndicator(els.reportDetailTabs, true);
+  });
 }
 
 function selectPalace(palaceId, switchTab = false) {
@@ -625,13 +934,15 @@ function updateFocusCallout() {
 }
 
 function activateDetailTab(tabName) {
-  els.reportDetailTabs.querySelectorAll('.u-tab').forEach((btn) => {
+  els.reportDetailTabs.querySelectorAll('.seg-btn').forEach((btn) => {
     const active = btn.dataset.tab === tabName;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-selected', String(active));
   });
+  updateSegmentedIndicator(els.reportDetailTabs, false);
   els.tabContrast.classList.toggle('hidden', tabName !== 'contrast');
   els.tabPalaces.classList.toggle('hidden', tabName !== 'palaces');
+  els.tabWuxing.classList.toggle('hidden', tabName !== 'wuxing');
   els.tabMetrics.classList.toggle('hidden', tabName !== 'metrics');
 }
 
@@ -779,13 +1090,34 @@ function bindEvents() {
     });
   });
 
-  // 点击 dialog 背景遮罩关闭 + 同步页面滚动锁
+  // 点击 dialog 背景遮罩关闭 + 同步页面滚动锁 + 手机下拉关闭
   document.querySelectorAll('.sheet-dialog').forEach((dialog) => {
     dialog.addEventListener('click', (e) => {
       if (e.target === dialog) dialog.close();
     });
     dialog.addEventListener('close', syncDialogScrollLock);
+    bindSheetDragDismiss(dialog);
   });
+
+  // 首页「今日相谶」轻触换签
+  const nextHomeOracle = () => {
+    state.oracleOffset += 1;
+    renderHomeOracle(true);
+  };
+  els.homeOracleCard.addEventListener('click', nextHomeOracle);
+  els.homeOracleCard.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      nextHomeOracle();
+    }
+  });
+
+  // 滚动时柔和呈现头部磨砂分隔线
+  const updateHeaderScroll = () => {
+    els.siteHeader.classList.toggle('is-scrolled', window.scrollY > 8);
+  };
+  window.addEventListener('scroll', updateHeaderScroll, { passive: true });
+  updateHeaderScroll();
 
   // 文件选择与拍照
   els.photoInput.addEventListener('change', (e) => handleFileSelected(e.target.files?.[0]));
@@ -852,6 +1184,7 @@ function bindEvents() {
         b.classList.toggle('active', active);
         b.setAttribute('aria-selected', String(active));
       });
+      updateSegmentedIndicator(els.layerTabs, false);
       rerenderActiveCanvas();
     });
   });
@@ -872,8 +1205,8 @@ function bindEvents() {
   });
   els.replacePhotoBtn.addEventListener('click', () => switchView('upload'));
 
-  // 报告详情下划线页签
-  els.reportDetailTabs.querySelectorAll('.u-tab').forEach((btn) => {
+  // 报告详情分段页签
+  els.reportDetailTabs.querySelectorAll('.seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => activateDetailTab(btn.dataset.tab));
   });
 
@@ -988,6 +1321,7 @@ function init() {
     savedTheme = 'dark';
   }
   applyTheme(savedTheme);
+  renderHomeOracle(false);
   updateQwenStatusHint();
   bindEvents();
   registerServiceWorker();

@@ -37,7 +37,9 @@ export function buildAnalysisPrompt(report, mode = 'gemini') {
 \`\`\`json
 {
   "archetype": "四到八字现代人格称号",
-  "verdict": "一句 40 字以内的核心总批",
+  "verdict": "一句 40 字以内的核心总批（直白概括）",
+  "plainTraits": ["一句直白性格底色", "一句藏在背后的特质", "一句处事节奏"],
+  "oracleVerse": ["七字古谶句一", "七字古谶句二", "七字古谶句三", "七字古谶句四"],
   "spiritObservation": "关于眼神聚散、气色与肌肉松弛度的观神洞察（约 80-140 字）",
   "outerMask": "外在社交面具与第一印象（约 60-110 字）",
   "innerSelf": "隐藏在背后的真实人格底色与情绪需求（约 60-110 字）",
@@ -98,11 +100,21 @@ export function parseAiResponse(rawText) {
       : [];
 
     const narrative = text.replace(/```(?:json)?\s*[\s\S]*?```/gi, '').trim();
+    const oracleVerse = Array.isArray(parsed.oracleVerse)
+      ? parsed.oracleVerse.map((s) => cleanStr(String(s))).filter(Boolean).slice(0, 4)
+      : typeof parsed.oracleVerse === 'string'
+      ? parsed.oracleVerse.split(/\r?\n|，|,|。/).map((s) => s.trim()).filter(Boolean).slice(0, 4)
+      : [];
+    const plainTraits = Array.isArray(parsed.plainTraits)
+      ? parsed.plainTraits.map((s) => cleanStr(String(s))).filter(Boolean).slice(0, 3)
+      : [];
 
     return {
       structured: true,
       archetype: cleanStr(parsed.archetype),
       verdict: cleanStr(parsed.verdict),
+      plainTraits,
+      oracleVerse,
       spiritObservation: cleanStr(parsed.spiritObservation),
       outerMask: cleanStr(parsed.outerMask),
       innerSelf: cleanStr(parsed.innerSelf),
@@ -117,6 +129,8 @@ export function parseAiResponse(rawText) {
     structured: false,
     archetype: '',
     verdict: '',
+    plainTraits: [],
+    oracleVerse: [],
     spiritObservation: text,
     outerMask: '',
     innerSelf: '',

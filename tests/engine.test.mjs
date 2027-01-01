@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { computeFaceMetrics, estimateDefaultCalibration, rotatePoint } from '../js/metrics.js';
-import { analyzePhysiognomy } from '../js/physiognomy.js';
+import { analyzePhysiognomy, DAILY_ORACLES, getDailyOracle } from '../js/physiognomy.js';
 import { buildAnalysisPrompt, parseAiResponse } from '../js/prompt-export.js';
 import { buildLandmarksFromManualAnchors, createDefaultManualAnchors } from '../js/vision.js';
 
@@ -82,12 +82,30 @@ test('表里人格张力与六大宫位报告生成完整无空值', () => {
   assert.ok(prompt.includes('spiritObservation'));
 });
 
+test('古谶语池、直白总结与专属命盘古谶生成完整', () => {
+  assert.ok(DAILY_ORACLES.length >= 12);
+  const o0 = getDailyOracle(0);
+  const o1 = getDailyOracle(1);
+  assert.equal(o0.verse.length, 4);
+  assert.ok(o0.note.length > 0);
+  assert.notDeepEqual(o0, o1);
+
+  const lm = buildLandmarksFromManualAnchors(createDefaultManualAnchors());
+  const report = analyzePhysiognomy(computeFaceMetrics(lm, estimateDefaultCalibration(lm), 1));
+  assert.equal(report.plainHighlights.length, 3);
+  assert.ok(report.plainSummary.length > 8);
+  assert.equal(report.oracle.lines.length, 4);
+  assert.ok(report.oracle.note.length > 0);
+});
+
 test('parseAiResponse 正确解析代码块 JSON、裸 JSON 与纯文本降级', () => {
-  const fenced = `以下是我的深度观察：眼神清亮且专注。\n\n\`\`\`json\n{"archetype":"清明独立者","verdict":"外表温和而内里非常有主见","spiritObservation":"眼神聚焦且松弛","outerMask":"待人得体","innerSelf":"渴望深度信任","blindSpot":"容易内耗","highlights":[{"part":"眼","insight":"清亮有神"}]}\n\`\`\``;
+  const fenced = `以下是我的深度观察：眼神清亮且专注。\n\n\`\`\`json\n{"archetype":"清明独立者","verdict":"外表冷静克制，内里很有主见","plainTraits":["冷静克制","重情心软","先想后做"],"oracleVerse":["眸澄心定自成章","外冷内温藏暖光","不随人潮争喧哗","一念清通万事长"],"spiritObservation":"眼神聚焦且松弛","outerMask":"待人得体","innerSelf":"渴望深度信任","blindSpot":"容易内耗","highlights":[{"part":"眼","insight":"清亮有神"}]}\n\`\`\``;
   const r1 = parseAiResponse(fenced);
   assert.equal(r1.structured, true);
   assert.equal(r1.archetype, '清明独立者');
   assert.equal(r1.highlights.length, 1);
+  assert.equal(r1.plainTraits.length, 3);
+  assert.equal(r1.oracleVerse.length, 4);
 
   const bare = `{"archetype":"静水洞察者","verdict":"克制敏锐"}`;
   const r2 = parseAiResponse(bare);
