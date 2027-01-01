@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'guanxiang-v4';
+const CACHE_NAME = 'guanxiang-v5';
 const ASSETS = [
   './',
   './index.html',

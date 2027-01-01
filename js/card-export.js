@@ -68,6 +68,7 @@ export function buildShareCardCanvas({ sourceImage, report, aiInsight = null, th
       };
 
   const font = (weight, size) => `${weight} ${size}px -apple-system, "PingFang SC", "SF Pro Display", "Noto Sans SC", sans-serif`;
+  const serifFont = (weight, size) => `${weight} ${size}px "Noto Serif SC", "Songti SC", "STSong", Georgia, serif`;
 
   // 背景与星盘双环
   ctx.fillStyle = c.bg;
@@ -88,7 +89,7 @@ export function buildShareCardCanvas({ sourceImage, report, aiInsight = null, th
 
   // 顶部标识
   ctx.fillStyle = c.accent;
-  ctx.font = font(600, 32);
+  ctx.font = serifFont(600, 34);
   ctx.textAlign = 'center';
   ctx.fillText('观相', width / 2, 74);
 
@@ -117,11 +118,11 @@ export function buildShareCardCanvas({ sourceImage, report, aiInsight = null, th
   const titleText = aiInsight?.archetype || report.archetypeTitle;
   const verdictText = aiInsight?.verdict || report.plainSummary || report.verdict;
   ctx.fillStyle = c.text;
-  ctx.font = font(600, 50);
+  ctx.font = serifFont(600, 50);
   ctx.fillText(titleText, width / 2, 508);
 
   ctx.fillStyle = c.accent;
-  ctx.font = font(500, 22);
+  ctx.font = serifFont(500, 22);
   const sourceLabel = aiInsight
     ? `${report.elementCombo} · ${aiInsight.provider || 'AI'}深度观神`
     : `${report.elementCombo} · 本地星盘测绘`;
@@ -129,7 +130,7 @@ export function buildShareCardCanvas({ sourceImage, report, aiInsight = null, th
 
   ctx.textAlign = 'center';
   ctx.fillStyle = c.text;
-  ctx.font = font(400, 26);
+  ctx.font = serifFont(500, 26);
   let y = wrapText(ctx, verdictText, width / 2, 608, width - 160, 40, 2);
 
   // 3 条直白核心特征摘要
@@ -155,7 +156,7 @@ export function buildShareCardCanvas({ sourceImage, report, aiInsight = null, th
     const ry = y + 48 + idx * 66;
     ctx.textAlign = 'left';
     ctx.fillStyle = c.accent;
-    ctx.font = font(600, 21);
+    ctx.font = serifFont(600, 21);
     ctx.fillText(item.label, cardX + 36, ry);
     ctx.fillStyle = c.text;
     ctx.font = font(400, 22);
@@ -185,11 +186,11 @@ export function buildShareCardCanvas({ sourceImage, report, aiInsight = null, th
     : report.oracle?.lines || [];
   ctx.textAlign = 'center';
   ctx.fillStyle = c.accent;
-  ctx.font = font(600, 22);
+  ctx.font = serifFont(600, 22);
   ctx.fillText('命盘古谶', width / 2, y + 48);
 
   ctx.fillStyle = c.text;
-  ctx.font = font(500, 30);
+  ctx.font = serifFont(500, 31);
   if (oracleLines.length >= 4) {
     ctx.fillText(`${oracleLines[0]}，${oracleLines[1]}`, width / 2, y + 114);
     ctx.fillText(`${oracleLines[2]}，${oracleLines[3]}`, width / 2, y + 168);
@@ -213,7 +214,7 @@ export function buildShareCardCanvas({ sourceImage, report, aiInsight = null, th
 
   ctx.textAlign = 'left';
   ctx.fillStyle = c.text;
-  ctx.font = font(600, 23);
+  ctx.font = serifFont(600, 23);
   ctx.fillText('五行面型权重', cardX + 36, y + 48);
 
   const wx = report.metrics.wuxing;
@@ -242,7 +243,7 @@ export function buildShareCardCanvas({ sourceImage, report, aiInsight = null, th
   const rightW = cardW / 2 - 62;
   const { upperPct, middlePct, lowerPct } = report.metrics.thirds;
   ctx.fillStyle = c.text;
-  ctx.font = font(600, 23);
+  ctx.font = serifFont(600, 23);
   ctx.fillText(`三停比例 · ${report.thirdsInsight.pattern}`, rightX, y + 48);
 
   const uW = (rightW * upperPct) / 100;
@@ -278,7 +279,7 @@ export function buildShareCardCanvas({ sourceImage, report, aiInsight = null, th
   const line1 = aiInsight?.outerMask || report.contrast[0]?.body || '';
   const line2 = aiInsight?.blindSpot || report.contrast[2]?.body || '';
   ctx.fillStyle = c.accent;
-  ctx.font = font(600, 23);
+  ctx.font = serifFont(600, 23);
   ctx.fillText(blockTitle, cardX + 36, y + 48);
 
   ctx.fillStyle = c.text;
@@ -310,7 +311,7 @@ export function buildShareCardCanvas({ sourceImage, report, aiInsight = null, th
 
     ctx.textAlign = 'left';
     ctx.fillStyle = c.text;
-    ctx.font = font(600, 22);
+    ctx.font = serifFont(600, 22);
     ctx.fillText(`${p.shortName} · ${p.state}`, tx + 28, ty + 46);
     ctx.fillStyle = c.muted;
     ctx.font = font(400, 20);

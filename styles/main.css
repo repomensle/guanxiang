@@ -1,4 +1,5 @@
 :root {
+  --font-serif: 'Noto Serif SC', 'Songti SC', 'STSong', 'Source Han Serif SC', 'New York', Georgia, serif;
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
 
   /* 严格 3 阶正文文字字号 */
@@ -202,9 +203,10 @@ body {
 }
 
 .brand-title {
+  font-family: var(--font-serif);
   font-size: 1.3125rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   line-height: 1;
 }
 
@@ -224,10 +226,10 @@ body {
   border-radius: 999px;
   background: transparent;
   color: var(--text-muted);
-  font-family: inherit;
+  font-family: var(--font-serif);
   font-size: var(--text-sm);
   font-weight: 500;
-  letter-spacing: 0.015em;
+  letter-spacing: 0.04em;
   cursor: pointer;
   white-space: nowrap;
   touch-action: manipulation;
@@ -278,31 +280,35 @@ body {
   }
 }
 
-/* 光学排版规范 */
+/* 光学排版规范：主视觉/标题/古谶/控件用衬线体，详细正文用清晰无衬线体 */
 .display-title {
   margin: 0;
-  font-size: clamp(2.125rem, 7vw, 3rem);
+  font-family: var(--font-serif);
+  font-size: clamp(2.25rem, 8.2vw, 3.125rem);
   font-weight: 600;
   line-height: 1.12;
-  letter-spacing: 0.14em;
-  text-indent: 0.14em;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
   color: var(--text);
 }
 
 .upload-motto {
-  margin: 10px 0 0;
-  font-size: var(--text-body);
+  margin: 8px 0 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  font-weight: 500;
   color: var(--text-muted);
-  letter-spacing: 0.18em;
-  text-indent: 0.18em;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
 }
 
 .section-heading {
   margin: 0;
+  font-family: var(--font-serif);
   font-size: var(--text-heading);
   font-weight: 600;
   line-height: 1.28;
-  letter-spacing: -0.015em;
+  letter-spacing: 0.02em;
 }
 
 .body-copy {
@@ -339,10 +345,10 @@ body {
   border-radius: 999px;
   background: var(--accent);
   color: var(--accent-contrast);
-  font-family: inherit;
+  font-family: var(--font-serif);
   font-size: var(--text-body);
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.04em;
   cursor: pointer;
   white-space: nowrap;
   touch-action: manipulation;
@@ -374,10 +380,10 @@ body {
   border-radius: 999px;
   background: var(--surface-elevated);
   color: var(--text);
-  font-family: inherit;
+  font-family: var(--font-serif);
   font-size: var(--text-sm);
   font-weight: 500;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.03em;
   cursor: pointer;
   white-space: nowrap;
   touch-action: manipulation;
@@ -405,10 +411,10 @@ body {
   background: transparent;
   padding: 6px 4px;
   color: var(--accent);
-  font-family: inherit;
+  font-family: var(--font-serif);
   font-size: var(--text-sm);
   font-weight: 500;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.03em;
   cursor: pointer;
   touch-action: manipulation;
   transition: opacity 120ms ease-out, transform 100ms ease-out;
@@ -424,18 +430,17 @@ body {
   transform: scale(0.95);
 }
 
-/* 阶段 1：首页居中平衡布局 */
+/* 阶段 1：首页光学平衡布局（去机械垂直居中） */
 .upload-layout {
   max-width: 460px;
-  min-height: calc(100dvh - var(--header-height) - 48px);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   text-align: center;
-  gap: 22px;
-  padding: 10px 0 12px;
+  gap: 20px;
+  padding: 18px 0 16px;
 }
 
 .upload-hero-text {
@@ -526,6 +531,7 @@ body {
 }
 
 .oracle-label {
+  font-family: var(--font-serif);
   font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -542,9 +548,10 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  font-family: var(--font-serif);
   font-size: var(--text-heading);
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.54;
   letter-spacing: 0.1em;
   color: var(--text);
   transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
@@ -693,11 +700,13 @@ body {
 }
 
 .metric-label {
+  font-family: var(--font-serif);
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
 
 .metric-value {
+  font-family: var(--font-serif);
   font-size: var(--text-heading);
   font-weight: 600;
   color: var(--accent);
@@ -758,9 +767,10 @@ body {
   border-radius: 999px;
   background: transparent;
   color: var(--text-muted);
-  font-family: inherit;
+  font-family: var(--font-serif);
   font-size: var(--text-sm);
   font-weight: 500;
+  letter-spacing: 0.02em;
   cursor: pointer;
   white-space: nowrap;
   touch-action: manipulation;
@@ -797,6 +807,7 @@ body {
 }
 
 .focus-callout-title {
+  font-family: var(--font-serif);
   font-size: var(--text-body);
   font-weight: 600;
   color: var(--text);
@@ -850,24 +861,27 @@ body {
 
 .archetype-title {
   margin: 0;
-  font-size: clamp(1.45rem, 3.6vw, 1.8rem);
+  font-family: var(--font-serif);
+  font-size: clamp(1.45rem, 3.6vw, 1.85rem);
   font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.22;
+  letter-spacing: 0.02em;
+  line-height: 1.24;
   color: var(--text);
 }
 
 .report-source {
+  font-family: var(--font-serif);
   font-size: var(--text-sm);
   color: var(--accent);
   font-weight: 500;
-  letter-spacing: 0.015em;
+  letter-spacing: 0.03em;
 }
 
 .verdict-copy {
   margin: 0;
+  font-family: var(--font-serif);
   font-size: var(--text-body);
-  line-height: 1.65;
+  line-height: 1.68;
   color: var(--text);
   max-width: 62ch;
 }
@@ -895,8 +909,10 @@ body {
 }
 
 .plain-label {
+  font-family: var(--font-serif);
   font-size: var(--text-sm);
   font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--accent);
   white-space: nowrap;
 }
@@ -913,8 +929,10 @@ body {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
+  font-family: var(--font-serif);
   font-size: var(--text-body);
   font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--text);
 }
 
@@ -952,6 +970,7 @@ body {
 }
 
 .wx-name {
+  font-family: var(--font-serif);
   font-size: var(--text-sm);
   color: var(--text);
   font-weight: 500;
@@ -1026,6 +1045,7 @@ body {
 }
 
 .thirds-item-head {
+  font-family: var(--font-serif);
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text);
@@ -1066,6 +1086,7 @@ body {
 }
 
 .ai-subrow-title {
+  font-family: var(--font-serif);
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--accent);
@@ -1109,8 +1130,10 @@ body {
 
 .contrast-title {
   margin: 0;
+  font-family: var(--font-serif);
   font-size: var(--text-body);
   font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--accent);
 }
 
@@ -1139,8 +1162,10 @@ body {
 }
 
 .palace-name {
+  font-family: var(--font-serif);
   font-size: var(--text-body);
   font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--text);
 }
 
@@ -1265,7 +1290,7 @@ body {
   border-radius: 999px;
   padding: 6px 12px;
   color: var(--text-muted);
-  font-family: inherit;
+  font-family: var(--font-serif);
   font-size: var(--text-sm);
   font-weight: 500;
   cursor: pointer;
@@ -1337,6 +1362,7 @@ body {
 
 .prompt-details summary {
   cursor: pointer;
+  font-family: var(--font-serif);
   font-size: var(--text-sm);
   color: var(--accent);
   font-weight: 500;
@@ -1373,6 +1399,7 @@ body {
 }
 
 .field-group label {
+  font-family: var(--font-serif);
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text);
@@ -1487,14 +1514,13 @@ body {
   }
 
   .upload-layout {
-    min-height: calc(100dvh - var(--header-height) - 34px);
-    gap: 18px;
-    padding: 8px 0 8px;
+    gap: 16px;
+    padding: 8px 0 12px;
   }
 
   .upload-stage {
-    gap: 28px;
-    padding: 32px 20px 26px;
+    gap: 24px;
+    padding: 28px 20px 24px;
   }
 
   .stage-reticle {
